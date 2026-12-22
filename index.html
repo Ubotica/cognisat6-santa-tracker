@@ -1,0 +1,2220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COGNISAT-6 // Real-Time Santa Tracker — NPWS-HQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-space: #070B14;
+      --bg-panel: rgba(13, 21, 38, 0.85);
+      --border-cyan: rgba(0, 229, 255, 0.2);
+      --cyan: #00E5FF;
+      --crimson: #FF3B5C;
+      --crimson-soft: #FF5E7A;
+      --gold: #FFD166;
+      --nominal: #00E676;
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --dim: #64748B;
+      --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; background: var(--bg-space); color: var(--text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 229, 255, 0.08), transparent 60%),
+        radial-gradient(ellipse 60% 40% at 85% 95%, rgba(255, 59, 92, 0.05), transparent 55%),
+        linear-gradient(rgba(0, 229, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.025) 1px, transparent 1px),
+        radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,0.5) 50%, transparent 100%),
+        radial-gradient(1px 1px at 28% 72%, rgba(0,229,255,0.4) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 44% 31%, rgba(255,255,255,0.45) 50%, transparent 100%),
+        radial-gradient(1px 1px at 67% 14%, rgba(255,209,102,0.4) 50%, transparent 100%),
+        radial-gradient(1px 1px at 81% 63%, rgba(255,255,255,0.4) 50%, transparent 100%);
+      background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    }
+
+    .glass {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.45), inset 0 1px 0 rgba(0,229,255,0.07);
+      border-radius: 12px;
+    }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .display { font-family: var(--font-display); }
+
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .pulse { animation: pulse 1.6s ease-in-out infinite; }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 30;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.2);
+      background: rgba(7, 11, 20, 0.92);
+      backdrop-filter: blur(16px);
+      padding: 10px 16px;
+    }
+    .header-inner {
+      max-width: 1920px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-icon {
+      position: relative; width: 36px; height: 36px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(0,229,255,0.45); background: rgba(0,229,255,0.1);
+      box-shadow: 0 0 20px rgba(0,229,255,0.22); color: var(--cyan); flex-shrink: 0;
+    }
+    .brand-dot {
+      position: absolute; top: -2px; right: -2px; width: 8px; height: 8px;
+      border-radius: 999px; background: var(--nominal);
+    }
+    .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .title-row h1 { font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: 0.06em; color: #fff; }
+    .title-row .slash { color: var(--cyan); }
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid rgba(255,59,92,0.55); background: rgba(255,59,92,0.15);
+      color: var(--crimson-soft); border-radius: 999px; padding: 2px 8px;
+      font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    }
+    .live-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--crimson); }
+    .subtitle { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: 0.04em; margin-top: 2px; }
+
+    .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .clock-box {
+      display: flex; align-items: center; gap: 12px;
+      border: 1px solid rgba(255,255,255,0.1); background: rgba(13,21,38,0.8);
+      border-radius: 8px; padding: 5px 12px; font-family: var(--font-mono); font-size: 11px;
+    }
+    .clock-lbl { font-size: 8.5px; color: var(--dim); letter-spacing: 0.12em; text-transform: uppercase; }
+    .clock-div { width: 1px; height: 22px; background: rgba(255,255,255,0.1); }
+    .uplink-box {
+      display: flex; align-items: center; gap: 10px;
+      border: 1px solid rgba(0,230,118,0.35); background: rgba(0,230,118,0.1);
+      border-radius: 8px; padding: 5px 12px; font-family: var(--font-mono); font-size: 10.5px;
+    }
+    .uplink-title { font-weight: 700; color: var(--nominal); letter-spacing: 0.04em; white-space: nowrap; }
+    .uplink-sub { font-size: 9px; color: #CBD5E1; }
+    .sig-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 16px; }
+    .sig-bar { width: 3px; border-radius: 1px; background: #334155; }
+    .sig-bar.on-green { background: var(--nominal); }
+    .sig-bar.on-gold { background: var(--gold); }
+
+    /* Layout */
+    main {
+      flex: 1; width: 100%; max-width: 1920px; margin: 0 auto;
+      padding: 12px 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .top-grid {
+      flex: 1; display: grid; grid-template-columns: 1fr; gap: 12px; min-height: 520px;
+    }
+    @media (min-width: 1024px) {
+      .top-grid { grid-template-columns: 1fr 370px; }
+    }
+    @media (min-width: 1360px) {
+      .top-grid { grid-template-columns: 1fr 395px; }
+    }
+    aside {
+      display: grid; grid-template-columns: 1fr; gap: 12px; align-content: start;
+    }
+    @media (min-width: 720px) and (max-width: 1023px) {
+      aside { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* Globe panel */
+    .globe-panel {
+      position: relative; overflow: hidden; display: flex; flex-direction: column;
+      min-height: 410px; height: 100%;
+    }
+    @media (min-width: 1024px) {
+      .globe-panel { min-height: 540px; }
+    }
+    .globe-wrap {
+      position: relative; flex: 1; width: 100%; cursor: grab; user-select: none; touch-action: none;
+    }
+    .globe-wrap:active { cursor: grabbing; }
+    #globeCanvas { display: block; width: 100%; height: 100%; }
+
+    .hud-top {
+      position: absolute; top: 12px; left: 12px; right: 12px; z-index: 10;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none;
+    }
+    .hud-group { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+    .lock-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 6px; padding: 4px 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,59,92,0.5); background: rgba(255,59,92,0.16); color: #FF6B85;
+      box-shadow: 0 0 18px rgba(255,59,92,0.28);
+    }
+    .lock-pill.acquiring {
+      border-color: rgba(255,209,102,0.5); background: rgba(255,209,102,0.12); color: var(--gold); box-shadow: none;
+    }
+    .lock-dot { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+    .sector-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      border: 1px solid rgba(0,229,255,0.25); background: rgba(7,11,20,0.78);
+      border-radius: 6px; padding: 4px 10px; font-family: var(--font-mono); font-size: 10px; color: #CBD5E1;
+      backdrop-filter: blur(8px);
+    }
+    .sector-pill b { color: var(--gold); }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 6px; padding: 5px 8px;
+      font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+      border: 1px solid rgba(255,255,255,0.12); background: rgba(7,11,20,0.78); color: #CBD5E1;
+      cursor: pointer; transition: all 0.15s ease; backdrop-filter: blur(8px);
+    }
+    .btn:hover { border-color: rgba(0,229,255,0.45); color: #fff; }
+    .btn.active-cyan { border-color: rgba(0,229,255,0.6); background: rgba(0,229,255,0.18); color: var(--cyan); }
+    .btn.btn-crimson { border-color: rgba(255,59,92,0.45); background: rgba(255,59,92,0.12); color: #FF859A; }
+    .btn.btn-crimson:hover { background: rgba(255,59,92,0.25); color: #fff; }
+    .btn.btn-green { border-color: rgba(0,230,118,0.4); background: rgba(0,230,118,0.12); color: var(--nominal); }
+    .btn.btn-green:hover { background: rgba(0,230,118,0.22); }
+    .btn.btn-gold { border-color: rgba(255,209,102,0.4); background: rgba(255,209,102,0.12); color: var(--gold); }
+    .btn.btn-gold:hover { background: rgba(255,209,102,0.22); }
+    .btn-join { display: inline-flex; border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; overflow: hidden; background: rgba(7,11,20,0.78); }
+    .btn-join button { border: 0; border-radius: 0; background: transparent; padding: 5px 8px; color: #CBD5E1; cursor: pointer; font-family: var(--font-mono); font-size: 11px; }
+    .btn-join button + button { border-left: 1px solid rgba(255,255,255,0.1); }
+    .btn-join button:hover { background: rgba(0,229,255,0.15); color: var(--cyan); }
+
+    .hud-bottom {
+      position: absolute; bottom: 12px; left: 12px; right: 12px; z-index: 10;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none; font-family: var(--font-mono); font-size: 10px; color: var(--muted);
+    }
+    .legend {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      border: 1px solid rgba(255,255,255,0.1); background: rgba(7,11,20,0.76);
+      border-radius: 6px; padding: 4px 10px; backdrop-filter: blur(8px);
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 8px; height: 8px; border-radius: 999px; }
+
+    /* Right sidebar cards */
+    .card { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .card-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-title { display: flex; align-items: center; gap: 7px; font-family: var(--font-display); font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+    .seg {
+      display: inline-flex; border: 1px solid rgba(0,229,255,0.2); background: rgba(7,11,20,0.85);
+      border-radius: 6px; padding: 2px;
+    }
+    .seg button {
+      border: 0; background: transparent; color: var(--muted); cursor: pointer;
+      padding: 2px 7px; border-radius: 4px; font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
+    }
+    .seg button.active { background: rgba(0,229,255,0.22); color: var(--cyan); }
+
+    .sensor-box {
+      position: relative; height: 215px; width: 100%; overflow: hidden;
+      border-radius: 8px; border: 1px solid rgba(0,229,255,0.25); background: #050811;
+      box-shadow: inset 0 0 42px rgba(0,0,0,0.72), inset 0 0 12px rgba(0,229,255,0.12);
+    }
+    #sensorCanvas { display: block; width: 100%; height: 100%; }
+    .sensor-tl, .sensor-tr {
+      position: absolute; top: 8px; font-family: var(--font-mono); font-size: 9px; pointer-events: none;
+    }
+    .sensor-tl { left: 10px; color: var(--cyan); display: flex; align-items: center; gap: 5px; }
+    .sensor-tr { right: 10px; color: #CBD5E1; }
+
+    .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-family: var(--font-mono); font-size: 10px; }
+    .chip { border: 1px solid rgba(255,255,255,0.06); background: rgba(7,11,20,0.72); border-radius: 6px; padding: 6px 8px; }
+    .chip-lbl { font-size: 8.5px; color: var(--muted); text-transform: uppercase; }
+    .chip-val { margin-top: 2px; font-weight: 700; color: var(--text); }
+
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .kpi {
+      border: 1px solid rgba(0,229,255,0.15); background: rgba(7,11,20,0.72);
+      border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16px; font-weight: 700; line-height: 1.1; }
+    .kpi-sub { font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .coord-box {
+      border: 1px solid rgba(255,255,255,0.06); background: rgba(7,11,20,0.65);
+      border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+      font-family: var(--font-mono); font-size: 10px;
+    }
+    .coord-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    .bw-box {
+      border: 1px solid rgba(0,230,118,0.25); background: rgba(0,230,118,0.06);
+      border-radius: 8px; padding: 10px; font-family: var(--font-mono);
+    }
+    .bw-hdr { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--nominal); }
+    .bw-track { margin-top: 8px; height: 6px; border-radius: 999px; background: #1E293B; overflow: hidden; }
+    .bw-fill { height: 100%; width: 99.2%; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--nominal)); }
+    .bw-foot { margin-top: 6px; display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted); }
+
+    /* Log terminal */
+    .term-panel { overflow: hidden; display: flex; flex-direction: column; }
+    .term-hdr {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      border-bottom: 1px solid rgba(0,229,255,0.16); background: rgba(7,11,20,0.65); padding: 8px 12px;
+    }
+    .term-ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .term-body {
+      height: 158px; overflow-y: auto; padding: 8px 12px;
+      background: rgba(5, 8, 17, 0.88); font-family: var(--font-mono); font-size: 11px; line-height: 1.55;
+    }
+    .term-body::-webkit-scrollbar { width: 6px; }
+    .term-body::-webkit-scrollbar-track { background: rgba(7,11,20,0.6); }
+    .term-body::-webkit-scrollbar-thumb { background: rgba(0,229,255,0.28); border-radius: 999px; }
+    .log-row { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.03); word-break: break-word; }
+    .log-ts { color: var(--dim); margin-right: 6px; }
+    .src-cs6 { color: var(--cyan); font-weight: 600; }
+    .src-lock { color: var(--crimson-soft); font-weight: 600; }
+    .src-npws { color: var(--nominal); font-weight: 600; }
+    .src-warn { color: var(--gold); font-weight: 600; }
+
+    .c-cyan { color: var(--cyan); }
+    .c-crimson { color: var(--crimson-soft); }
+    .c-gold { color: var(--gold); }
+    .c-green { color: var(--nominal); }
+    .c-muted { color: var(--muted); }
+    @media (max-width: 639px) {
+      .hide-sm { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- A. Top Telemetry Header Bar -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/></svg>
+          <span class="brand-dot pulse"></span>
+        </div>
+        <div>
+          <div class="title-row">
+            <h1>COGNISAT-6 <span class="slash">//</span> SANTA TRACKER</h1>
+            <span class="live-badge"><span class="live-dot pulse"></span><span id="liveLabel">LIVE</span></span>
+          </div>
+          <div class="subtitle hide-sm">UBOTICA ONBOARD EDGE-AI EARTH OBSERVATION · NORTH POLE WEATHER STATION FEED</div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="clock-box">
+          <div>
+            <div class="clock-lbl">UTC</div>
+            <div id="utcClock" style="font-weight:600;color:#F8FAFC">--:--:-- UTC</div>
+          </div>
+          <div class="clock-div"></div>
+          <div>
+            <div class="clock-lbl">MET</div>
+            <div id="metClock" class="c-cyan" style="font-weight:600">T+00:00:00</div>
+          </div>
+        </div>
+
+        <div class="uplink-box">
+          <div>
+            <div class="uplink-title">UPLINK: NPWS-HQ (S-BAND)</div>
+            <div id="uplinkSub" class="uplink-sub">-78 dBm · 5/5 SNR</div>
+          </div>
+          <div id="sigBars" class="sig-bars">
+            <span class="sig-bar on-green" style="height:4px"></span>
+            <span class="sig-bar on-green" style="height:7px"></span>
+            <span class="sig-bar on-green" style="height:10px"></span>
+            <span class="sig-bar on-green" style="height:13px"></span>
+            <span class="sig-bar on-green" style="height:16px"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="top-grid">
+      <!-- B. Primary Viewport: Interactive 3D Globe -->
+      <section class="glass globe-panel">
+        <div class="hud-top">
+          <div class="hud-group">
+            <span id="lockPill" class="lock-pill">
+              <span class="lock-dot pulse"></span>
+              <span id="lockText">TARGET LOCKED</span>
+            </span>
+            <span class="sector-pill hide-sm">SECTOR: <b id="sectorText">DUBLIN</b></span>
+          </div>
+          <div class="hud-group">
+            <button id="btnFollow" class="btn" type="button" title="Auto-follow Santa">FOLLOW</button>
+            <button id="btnAlign" class="btn btn-crimson" type="button" title="Align CS6 orbital pass over Santa">ALIGN CS6</button>
+            <div class="btn-join">
+              <button id="btnZoomIn" type="button" title="Zoom in">+</button>
+              <button id="btnZoomOut" type="button" title="Zoom out">−</button>
+              <button id="btnReset" type="button" title="Reset view">⟲</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="globe-wrap">
+          <canvas id="globeCanvas"></canvas>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:var(--cyan)"></span>CS6 SSO LEO (97.4°)</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--crimson)"></span>SLEIGH_01</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--nominal)"></span>NPWS-HQ (90°N)</span>
+            <span class="leg-item hide-sm">Off-Nadir: <span id="offNadirHud" class="c-cyan">5.1°</span></span>
+          </div>
+          <div class="legend hide-sm">Drag to rotate · Scroll to zoom</div>
+        </div>
+      </section>
+
+      <!-- C. Right Sidebar -->
+      <aside>
+        <!-- Hyperspectral / Optical Viewfinder -->
+        <section class="glass card">
+          <div class="card-hdr">
+            <div class="card-title">
+              <span class="c-cyan">◉</span> CS6 Optical / Hyperspectral Feed
+            </div>
+            <div class="seg" id="spectrumSeg">
+              <button type="button" data-mode="optical" class="active">OPT</button>
+              <button type="button" data-mode="thermal">TIR</button>
+              <button type="button" data-mode="swir">SWIR-AI</button>
+            </div>
+          </div>
+
+          <div class="sensor-box">
+            <canvas id="sensorCanvas"></canvas>
+            <div class="sensor-tl"><span id="recDot" class="c-crimson pulse">●</span><span id="recText">REC AI_INFER</span></div>
+            <div id="bandReadout" class="sensor-tr">BAND: OPTICAL · 14ms</div>
+          </div>
+
+          <div class="chips">
+            <div class="chip">
+              <div class="chip-lbl">Cloud Cover</div>
+              <div class="chip-val"><span id="chipCloud">42%</span> <span class="c-green" style="font-size:8px">FILTERED</span></div>
+            </div>
+            <div class="chip">
+              <div class="chip-lbl">Confidence</div>
+              <div id="chipConf" class="chip-val c-crimson">98.4%</div>
+            </div>
+            <div class="chip">
+              <div class="chip-lbl">Off-Nadir</div>
+              <div class="chip-val c-cyan"><span id="chipNadir">5.1°</span> <span class="c-muted" style="font-size:8px">1.2m</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Live Edge Telemetry -->
+        <section class="glass card" style="flex:1">
+          <div class="card-hdr">
+            <div class="card-title"><span class="c-cyan">∿</span> Live Edge Telemetry</div>
+            <span class="mono c-green" style="font-size:9.5px;letter-spacing:0.06em">1 HZ STREAM</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-top"><span>Sleigh Altitude</span><span class="c-gold">▲</span></div>
+              <div id="kpiAlt" class="kpi-val c-gold">26,400 ft</div>
+              <div id="kpiAltSub" class="kpi-sub">HDG 312° · 4°C</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-top"><span>Ground Speed</span><span class="c-crimson">⚡</span></div>
+              <div id="kpiMach" class="kpi-val c-crimson">Mach 3.40</div>
+              <div id="kpiMph" class="kpi-sub">2,608 mph est.</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-top"><span>CS6 Orbit Alt</span><span class="c-cyan">◎</span></div>
+              <div id="kpiSatAlt" class="kpi-val c-cyan">506.4 km</div>
+              <div id="kpiSatSub" class="kpi-sub">7.61 km/s · #1042</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-top"><span>Edge AI Latency</span><span class="c-green">▣</span></div>
+              <div id="kpiLat" class="kpi-val c-green">14 ms</div>
+              <div class="kpi-sub">Onboard CS6 VPU</div>
+            </div>
+          </div>
+
+          <div class="coord-box">
+            <div class="coord-row"><span class="c-muted">CS6 Lat / Lon</span><span id="coordCs6" class="c-cyan" style="font-weight:600">--</span></div>
+            <div class="coord-row"><span class="c-muted">Sleigh Pos</span><span id="coordSleigh" class="c-gold" style="font-weight:600">--</span></div>
+            <div class="coord-row"><span class="c-muted">NPWS Range</span><span id="coordRange">--</span></div>
+          </div>
+
+          <div class="bw-box">
+            <div class="bw-hdr">
+              <span>DOWNLINK BANDWIDTH SAVED</span>
+              <span id="bwPct">99.999%</span>
+            </div>
+            <div class="bw-track"><div class="bw-fill"></div></div>
+            <div class="bw-foot">
+              <span>Raw Cube: <s style="color:#E2E8F0">184 MB</s></span>
+              <span>Edge Alert: <b id="bwKb" class="c-cyan">1.42 KB JSON</b></span>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- D. Bottom NPWS-HQ Log Stream & Controls -->
+    <section class="glass term-panel">
+      <div class="term-hdr">
+        <div class="card-title">
+          <span class="c-green">&gt;_</span> NPWS-HQ Telemetry Feed
+          <span id="pktCount" class="mono c-muted" style="font-size:9.5px;font-weight:400">(0 pkts)</span>
+        </div>
+
+        <div class="term-ctrl">
+          <div class="seg" id="speedSeg">
+            <button type="button" data-speed="1" class="active">1x</button>
+            <button type="button" data-speed="10">10x</button>
+            <button type="button" data-speed="50">50x</button>
+          </div>
+          <button id="btnDublin" class="btn active-cyan" type="button">Dublin</button>
+          <button id="btnNorthPole" class="btn btn-green" type="button">North Pole</button>
+          <button id="btnNextStop" class="btn btn-gold" type="button">Next Stop</button>
+          <button id="btnPause" class="btn btn-crimson" type="button">Pause</button>
+          <button id="btnFormat" class="btn" type="button">LOG</button>
+          <button id="btnClear" class="btn" type="button" title="Clear log">Clear</button>
+        </div>
+      </div>
+
+      <div id="termBody" class="term-body"></div>
+    </section>
+  </main>
+
+  <script>
+  (() => {
+    // ===== 1. Flight Route, World Geometry & Orbital Math =====
+    /**
+ * Santa's global delivery route waypoints.
+ * Starts and ends at North Pole Weather Station HQ (NPWS-HQ, 90°N, 0°E).
+ * Great-circle interpolation is used between consecutive waypoints.
+ */
+const NPWS_HQ = {
+  id: 'npws-hq',
+  name: 'North Pole (NPWS-HQ)',
+  shortName: 'NPWS-HQ',
+  region: 'Arctic Circle',
+  lat: 89.2, // Slightly offset from 90° mathematically for smooth bearing vectors; displayed as 90.00°N
+  displayLat: 90.0,
+  lon: 0.0,
+  displayLon: 0.0,
+};
+
+const FLIGHT_ROUTE = [
+  {
+    id: 'north-pole-start',
+    name: 'North Pole (NPWS-HQ)',
+    shortName: 'North Pole',
+    region: 'Arctic Sector',
+    lat: 88.5,
+    lon: 0.0,
+    altitudeFt: 28000,
+    speedMach: 2.1,
+    cloudCover: 64,
+    tempC: -38,
+    weatherNote: 'Polar night clear above FL250. Runway 01-19 de-iced.',
+    npwsAction: 'Cleared for polar departure. S-band uplink handoff to CS6 nominal.',
+    highlight: true,
+    tag: 'NPWS-HQ',
+  },
+  {
+    id: 'provideniya',
+    name: 'Bering Strait',
+    shortName: 'Bering',
+    region: 'North Pacific',
+    lat: 64.4,
+    lon: -173.2,
+    altitudeFt: 36500,
+    speedMach: 4.1,
+    cloudCover: 71,
+    tempC: -29,
+    weatherNote: 'Broken stratus deck; hyperspectral cloud-masking active.',
+    npwsAction: 'Logging Aleutian jetstream shear at 142 kt.',
+  },
+  {
+    id: 'tokyo',
+    name: 'Tokyo, Japan',
+    shortName: 'Tokyo',
+    region: 'Asia-Pacific',
+    lat: 35.6762,
+    lon: 139.6503,
+    altitudeFt: 34000,
+    speedMach: 4.6,
+    cloudCover: 28,
+    tempC: 4,
+    weatherNote: 'High visibility over Kanto Plain. Minimal urban IR clutter.',
+    npwsAction: 'Packet ACK. Confirming Honshu airspace clearance.',
+  },
+  {
+    id: 'seoul',
+    name: 'Seoul, South Korea',
+    shortName: 'Seoul',
+    region: 'Asia-Pacific',
+    lat: 37.5665,
+    lon: 126.978,
+    altitudeFt: 33200,
+    speedMach: 4.4,
+    cloudCover: 34,
+    tempC: -3,
+    weatherNote: 'Dry continental outflow; thermal signature nominal.',
+    npwsAction: 'Updating East Asia delivery manifest counter.',
+  },
+  {
+    id: 'sydney',
+    name: 'Sydney, Australia',
+    shortName: 'Sydney',
+    region: 'Oceania',
+    lat: -33.8688,
+    lon: 151.2093,
+    altitudeFt: 31800,
+    speedMach: 4.9,
+    cloudCover: 22,
+    tempC: 24,
+    weatherNote: 'Warm coastal inversion layer over Tasman Sea.',
+    npwsAction: 'Switching reindeer thermal radiator trim to summer mode.',
+  },
+  {
+    id: 'auckland',
+    name: 'Auckland, New Zealand',
+    shortName: 'Auckland',
+    region: 'Oceania',
+    lat: -36.8509,
+    lon: 174.7645,
+    altitudeFt: 32500,
+    speedMach: 4.7,
+    cloudCover: 46,
+    tempC: 20,
+    weatherNote: 'Scattered marine cumulus; AI cloud filter bypassed 46% occlusion.',
+    npwsAction: 'Confirming Southern Hemisphere datum alignment.',
+  },
+  {
+    id: 'singapore',
+    name: 'Singapore',
+    shortName: 'Singapore',
+    region: 'Southeast Asia',
+    lat: 1.3521,
+    lon: 103.8198,
+    altitudeFt: 39200,
+    speedMach: 5.1,
+    cloudCover: 78,
+    tempC: 27,
+    weatherNote: 'Equatorial convective anvil clouds. Onboard cloud-segmentation engaged.',
+    npwsAction: 'High moisture index detected; routing above FL380.',
+  },
+  {
+    id: 'mumbai',
+    name: 'Mumbai, India',
+    shortName: 'Mumbai',
+    region: 'South Asia',
+    lat: 19.076,
+    lon: 72.8777,
+    altitudeFt: 36800,
+    speedMach: 4.8,
+    cloudCover: 19,
+    tempC: 26,
+    weatherNote: 'Light coastal haze over Arabian Sea; 99.1% spectral SNR.',
+    npwsAction: 'Packet ACK. Arabian Sea weather buoy sync complete.',
+  },
+  {
+    id: 'dubai',
+    name: 'Dubai, UAE',
+    shortName: 'Dubai',
+    region: 'Middle East',
+    lat: 25.2048,
+    lon: 55.2708,
+    altitudeFt: 35000,
+    speedMach: 4.5,
+    cloudCover: 8,
+    tempC: 21,
+    weatherNote: 'Clear desert skies. Optimal optical reflectance.',
+    npwsAction: 'Low-albedo sandstorm watch: NEGATIVE.',
+  },
+  {
+    id: 'cairo',
+    name: 'Cairo, Egypt',
+    shortName: 'Cairo',
+    region: 'North Africa',
+    lat: 30.0444,
+    lon: 31.2357,
+    altitudeFt: 34500,
+    speedMach: 4.3,
+    cloudCover: 14,
+    tempC: 14,
+    weatherNote: 'Clear Mediterranean approach corridor.',
+    npwsAction: 'Handing off telemetry relay buffer to Polar Pass #14.',
+  },
+  {
+    id: 'rome',
+    name: 'Rome, Italy',
+    shortName: 'Rome',
+    region: 'Europe',
+    lat: 41.9028,
+    lon: 12.4964,
+    altitudeFt: 33400,
+    speedMach: 4.1,
+    cloudCover: 39,
+    tempC: 8,
+    weatherNote: 'Light Tyrrhenian cloud bands below FL200.',
+    npwsAction: 'Europe sector density rising; edge inference throttled to 12 ms.',
+  },
+  {
+    id: 'paris',
+    name: 'Paris, France',
+    shortName: 'Paris',
+    region: 'Europe',
+    lat: 48.8566,
+    lon: 2.3522,
+    altitudeFt: 31200,
+    speedMach: 3.9,
+    cloudCover: 56,
+    tempC: 3,
+    weatherNote: 'Overcast winter stratocumulus penetrated by CS6 SWIR bands.',
+    npwsAction: 'Cross-checking Channel wind corridor with Met Éireann feed.',
+  },
+  {
+    id: 'london',
+    name: 'London, UK',
+    shortName: 'London',
+    region: 'Europe',
+    lat: 51.5072,
+    lon: -0.1276,
+    altitudeFt: 29800,
+    speedMach: 3.8,
+    cloudCover: 62,
+    tempC: 2,
+    weatherNote: 'Thames Estuary mist; bounding box locked at 98.7% confidence.',
+    npwsAction: 'Preparing Irish Sea approach telemetry burst.',
+  },
+  {
+    id: 'dublin',
+    name: 'Dublin, Ireland',
+    shortName: 'Dublin',
+    region: 'Europe // Ubotica HQ',
+    lat: 53.3498,
+    lon: -6.2603,
+    altitudeFt: 26400,
+    speedMach: 3.4,
+    cloudCover: 68,
+    tempC: 4,
+    weatherNote: 'Classic Atlantic drizzle & broken cumulus. Edge AI cloud-penetration ACTIVE.',
+    npwsAction: 'Direct flyover above Ubotica HQ (Dublin)! Priority telemetry packet logged.',
+    highlight: true,
+    tag: 'DUBLIN',
+  },
+  {
+    id: 'reykjavik',
+    name: 'Reykjavik, Iceland',
+    shortName: 'Reykjavik',
+    region: 'North Atlantic',
+    lat: 64.1466,
+    lon: -21.9426,
+    altitudeFt: 33900,
+    speedMach: 4.2,
+    cloudCover: 42,
+    tempC: -4,
+    weatherNote: 'Aurora oval disturbance detected; S-band SNR holding +14 dB.',
+    npwsAction: 'North Atlantic crossing nominal. De-icing crew placed on standby.',
+  },
+  {
+    id: 'new-york',
+    name: 'New York, USA',
+    shortName: 'New York',
+    region: 'North America',
+    lat: 40.7128,
+    lon: -74.006,
+    altitudeFt: 32800,
+    speedMach: 4.4,
+    cloudCover: 31,
+    tempC: -2,
+    weatherNote: 'Crisp winter air over Eastern Seaboard. High city-light contrast.',
+    npwsAction: 'North American corridor lock confirmed across 9/9 reindeer.',
+  },
+  {
+    id: 'toronto',
+    name: 'Toronto, Canada',
+    shortName: 'Toronto',
+    region: 'North America',
+    lat: 43.6532,
+    lon: -79.3832,
+    altitudeFt: 34200,
+    speedMach: 4.5,
+    cloudCover: 48,
+    tempC: -7,
+    weatherNote: 'Lake-effect flurries beneath flight level; optical filter clean.',
+    npwsAction: 'Great Lakes weather telemetry merged into NPWS forecast.',
+  },
+  {
+    id: 'chicago',
+    name: 'Chicago, USA',
+    shortName: 'Chicago',
+    region: 'North America',
+    lat: 41.8781,
+    lon: -87.6298,
+    altitudeFt: 35600,
+    speedMach: 4.6,
+    cloudCover: 52,
+    tempC: -9,
+    weatherNote: 'Strong westerly tail-shear at 95 kt.',
+    npwsAction: 'Fuel-free propulsion efficiency optimal (candy-cane index 100%).',
+  },
+  {
+    id: 'los-angeles',
+    name: 'Los Angeles, USA',
+    shortName: 'Los Angeles',
+    region: 'North America',
+    lat: 34.0522,
+    lon: -118.2437,
+    altitudeFt: 33600,
+    speedMach: 4.3,
+    cloudCover: 16,
+    tempC: 15,
+    weatherNote: 'Clear Pacific Basin marine layer well below sleigh deck.',
+    npwsAction: 'West Coast drop velocity trending 2.1% ahead of schedule.',
+  },
+  {
+    id: 'mexico-city',
+    name: 'Mexico City, Mexico',
+    shortName: 'Mexico City',
+    region: 'Latin America',
+    lat: 19.4326,
+    lon: -99.1332,
+    altitudeFt: 37800,
+    speedMach: 4.7,
+    cloudCover: 24,
+    tempC: 13,
+    weatherNote: 'High-altitude valley basin; pressure altitude compensated.',
+    npwsAction: 'Telemetry ACK. Logging volcanic ash check: CLEAR.',
+  },
+  {
+    id: 'sao-paulo',
+    name: 'São Paulo, Brazil',
+    shortName: 'São Paulo',
+    region: 'South America',
+    lat: -23.5505,
+    lon: -46.6333,
+    altitudeFt: 38400,
+    speedMach: 5.0,
+    cloudCover: 61,
+    tempC: 23,
+    weatherNote: 'Tropical moisture cells isolated via onboard edge CNN.',
+    npwsAction: 'Rerouting around isolated cumulonimbus cell southwest of Santos.',
+  },
+  {
+    id: 'buenos-aires',
+    name: 'Buenos Aires, Argentina',
+    shortName: 'Buenos Aires',
+    region: 'South America',
+    lat: -34.6037,
+    lon: -58.3816,
+    altitudeFt: 36200,
+    speedMach: 4.8,
+    cloudCover: 27,
+    tempC: 22,
+    weatherNote: 'Clear Río de la Plata basin. Final southern turnaround.',
+    npwsAction: 'Initiating polar return trajectory computation.',
+  },
+  {
+    id: 'north-pole-return',
+    name: 'North Pole (NPWS-HQ)',
+    shortName: 'North Pole',
+    region: 'Arctic Sector',
+    lat: 88.5,
+    lon: 0.0,
+    altitudeFt: 24000,
+    speedMach: 1.9,
+    cloudCover: 58,
+    tempC: -40,
+    weatherNote: 'Homeward polar approach. Aurora activity moderate.',
+    npwsAction: 'Rerouting runway de-icing crew. Hot cocoa bay standing by.',
+    highlight: true,
+    tag: 'NPWS-HQ',
+  },
+];
+
+const JUMP_TARGETS = {
+  dublin: { label: 'Dublin', waypointId: 'dublin' },
+  northPole: { label: 'North Pole', waypointId: 'north-pole-start' },
+  tokyo: { label: 'Tokyo', waypointId: 'tokyo' },
+  newYork: { label: 'New York', waypointId: 'new-york' },
+};
+
+/**
+ * Simplified, geographically recognizable world coastline polygons ([lon, lat])
+ * plus major glowing night-light city clusters for offline 3D globe rendering.
+ * Zero external textures or network calls required.
+ */
+
+const CONTINENTS = [
+  // North America
+  [
+    [-168, 66], [-162, 70], [-141, 70], [-126, 70], [-110, 68], [-95, 68],
+    [-82, 63], [-78, 56], [-72, 59], [-64, 60], [-56, 52], [-60, 46],
+    [-67, 45], [-70, 42], [-74, 40], [-76, 35], [-81, 30], [-81, 25],
+    [-83, 29], [-90, 29], [-97, 26], [-96, 19], [-91, 18], [-87, 21],
+    [-88, 16], [-83, 15], [-83, 10], [-78, 8], [-80, 7], [-85, 10],
+    [-92, 15], [-105, 20], [-110, 24], [-112, 31], [-117, 32], [-121, 35],
+    [-124, 40], [-125, 48], [-131, 55], [-140, 60], [-152, 60], [-162, 56],
+    [-166, 61], [-168, 66],
+  ],
+  // Greenland
+  [
+    [-52, 60], [-43, 60], [-36, 65], [-23, 70], [-18, 76], [-21, 82],
+    [-38, 83], [-56, 81], [-68, 77], [-60, 72], [-53, 66], [-52, 60],
+  ],
+  // Iceland
+  [
+    [-24, 64], [-22, 66], [-16, 66], [-13.5, 65], [-15, 63.6], [-20, 63.4], [-24, 64],
+  ],
+  // Cuba & Caribbean outline
+  [
+    [-84.5, 22], [-80, 23], [-74.5, 20.5], [-76, 19.8], [-80, 21.5], [-84.5, 22],
+  ],
+  // South America
+  [
+    [-78, 9], [-72, 11.5], [-62, 10.5], [-52, 4.5], [-49, 0], [-38, -3.5],
+    [-35, -7], [-38, -14], [-41, -22], [-48, -26], [-53, -34], [-58, -38],
+    [-64, -42], [-66, -49], [-68, -55], [-73, -53], [-75, -46], [-73, -37],
+    [-71, -28], [-71, -18], [-77, -12], [-81, -5], [-79, 2], [-78, 9],
+  ],
+  // Continental Europe
+  [
+    [-9.3, 37], [-9, 43], [-1.8, 43.4], [-4.5, 48], [1.5, 51], [4.8, 53],
+    [8.5, 54], [9, 57], [11.5, 55], [15, 54.5], [20, 55], [24, 57],
+    [28, 60], [21, 61], [20.5, 64], [25, 65.5], [20, 69], [28, 71],
+    [32, 69], [40, 67], [46, 67], [55, 69], [60, 69], [60, 55],
+    [48, 46], [41, 43], [36, 45], [28, 41], [26, 38], [23, 37],
+    [20, 40], [14, 45.5], [13.5, 42], [18, 40], [15.5, 38], [11, 43],
+    [8, 44], [3, 42.5], [0, 39], [-5.5, 36], [-9.3, 37],
+  ],
+  // Scandinavia (Norway / Sweden peninsula)
+  [
+    [5, 60], [8, 58], [11, 59], [13, 56], [16, 56.5], [18.5, 60],
+    [21, 63], [24, 66], [28, 70], [22, 70], [14, 67], [9, 63], [5, 60],
+  ],
+  // Great Britain
+  [
+    [-5.5, 50.1], [-1.2, 50.7], [1.6, 51.2], [1.4, 52.8], [-0.2, 54],
+    [-1.7, 55.8], [-2.2, 57.6], [-3.2, 58.6], [-5.2, 58.4], [-5.6, 56],
+    [-4.3, 54.6], [-3.2, 53.3], [-4.8, 52], [-4.5, 51.2], [-5.5, 50.1],
+  ],
+  // Ireland (distinctly outlined for Dublin highlight!)
+  [
+    [-10.2, 51.7], [-9.3, 53.2], [-8.8, 54.6], [-6.8, 55.2], [-5.7, 54.6],
+    [-6.1, 53.4], [-6.3, 52.3], [-8.2, 51.7], [-10.2, 51.7],
+  ],
+  // Africa
+  [
+    [-6, 35.8], [3, 36.8], [10.5, 37], [12, 33], [20, 32], [25, 31.5],
+    [32.5, 31.2], [35, 27], [38, 21], [43, 12], [51, 11.5], [48, 5],
+    [41, -1], [40, -10], [35, -20], [33, -26], [28, -33], [18.5, -34.4],
+    [15, -26], [12, -16], [12, -6], [9, 4], [2, 6], [-4, 5],
+    [-8, 5], [-13, 9], [-17.4, 14.7], [-16, 21], [-12, 27], [-8, 32], [-6, 35.8],
+  ],
+  // Madagascar
+  [
+    [44, -25], [47, -25], [49.5, -16], [49.2, -12], [46, -15], [44, -20], [44, -25],
+  ],
+  // Asia
+  [
+    [27, 41], [35, 42], [42, 41.5], [48, 46], [60, 55], [60, 69],
+    [72, 72], [85, 73], [105, 75], [125, 73], [145, 71], [165, 69],
+    [178, 66], [170, 60], [160, 56], [156, 51], [142, 54], [136, 46],
+    [131, 42], [129, 35], [126, 37], [122, 40], [119, 38], [122, 31],
+    [120, 24], [114, 22], [108, 21], [109, 12], [104, 10], [102, 13],
+    [100, 7], [103.5, 1.3], [100, 5], [98, 15], [93, 18], [89, 22],
+    [85, 19], [80, 13], [77, 8], [73, 15], [70, 22], [62, 25],
+    [56, 27], [51, 29], [48, 29], [51, 24], [59, 22], [53, 16],
+    [44, 13], [39, 21], [35, 29], [36, 36], [27, 37], [27, 41],
+  ],
+  // Japan (Honshu + Hokkaido)
+  [
+    [130.5, 31.5], [133, 33], [136, 34], [140, 35.5], [141.5, 38.5],
+    [140.8, 41.5], [144.5, 43.2], [142, 45], [140, 42.5], [139, 39],
+    [136.5, 36.5], [132, 35], [130, 33.5], [130.5, 31.5],
+  ],
+  // Taiwan / Philippines approximation
+  [
+    [120.2, 22], [121.8, 25], [121.2, 25.2], [120, 22.8], [120.2, 22],
+  ],
+  [
+    [120, 18], [123, 15], [126, 10], [125, 6.5], [122, 8], [120.5, 13], [120, 18],
+  ],
+  // Indonesia (Sumatra, Java, Borneo, Sulawesi/Papua approx)
+  [
+    [95.5, 5.5], [100, 1], [105.5, -5.8], [104, -6], [98, 0], [95.5, 5.5],
+  ],
+  [
+    [106, -6.2], [114.5, -8.5], [114, -7.8], [106.5, -5.8], [106, -6.2],
+  ],
+  [
+    [109, 1], [115, 6], [118.5, 2], [116, -3.5], [111, -3], [109, 1],
+  ],
+  [
+    [131, -2], [139, -2.5], [148, -9], [142, -9.5], [135, -5], [131, -2],
+  ],
+  // Sri Lanka
+  [
+    [80, 9.6], [81.8, 7.5], [80.6, 5.9], [79.7, 7.5], [80, 9.6],
+  ],
+  // Australia
+  [
+    [114, -22], [122, -17], [131, -12], [136, -12], [137, -15], [142, -11],
+    [146, -17], [150, -22], [153.5, -28], [151, -34], [148, -37.5], [140, -37.5],
+    [134, -33], [126, -32], [116, -35], [113.5, -28], [114, -22],
+  ],
+  // New Zealand (South + North)
+  [
+    [167, -46], [170, -45.5], [173, -41.5], [171, -41.8], [167, -45], [167, -46],
+  ],
+  [
+    [173, -35], [175, -36.5], [178, -38], [175.5, -41.2], [174, -40], [173, -35],
+  ],
+  // Antarctica
+  [
+    [-180, -72], [-150, -74], [-120, -73], [-90, -72], [-60, -65], [-30, -72],
+    [0, -70], [30, -69], [60, -68], [90, -67], [120, -67], [150, -68],
+    [180, -72], [180, -89], [-180, -89], [-180, -72],
+  ],
+];
+
+/**
+ * Glowing night-side city light clusters: [lon, lat, intensity (0..1), label?]
+ */
+const CITY_LIGHTS = [
+  // Europe (dense!)
+  [-6.26, 53.35, 1.0, 'DUBLIN'],
+  [-8.47, 51.9, 0.55],
+  [-9.05, 53.27, 0.45],
+  [-0.13, 51.51, 1.0, 'LONDON'],
+  [-2.24, 53.48, 0.72],
+  [-3.19, 55.95, 0.62],
+  [-4.25, 55.86, 0.58],
+  [2.35, 48.86, 0.96],
+  [4.83, 45.76, 0.65],
+  [5.37, 43.3, 0.58],
+  [4.9, 52.37, 0.85],
+  [4.35, 50.85, 0.78],
+  [13.4, 52.52, 0.86],
+  [8.68, 50.11, 0.78],
+  [11.58, 48.14, 0.72],
+  [9.19, 45.46, 0.82],
+  [12.5, 41.9, 0.88],
+  [14.27, 40.85, 0.66],
+  [-3.7, 40.42, 0.85],
+  [2.17, 41.39, 0.76],
+  [-9.14, 38.72, 0.68],
+  [16.37, 48.21, 0.68],
+  [14.44, 50.08, 0.65],
+  [21.01, 52.23, 0.7],
+  [18.07, 59.33, 0.68],
+  [12.57, 55.68, 0.7],
+  [10.75, 59.91, 0.58],
+  [24.94, 60.17, 0.58],
+  [23.73, 37.98, 0.66],
+  [28.98, 41.01, 0.88],
+  [37.62, 55.75, 0.95],
+  [30.34, 59.93, 0.72],
+  [30.52, 50.45, 0.64],
+  [-21.94, 64.15, 0.52],
+
+  // North America
+  [-74.01, 40.71, 1.0],
+  [-71.06, 42.36, 0.82],
+  [-75.17, 39.95, 0.8],
+  [-77.04, 38.91, 0.78],
+  [-84.39, 33.75, 0.76],
+  [-80.19, 25.76, 0.84],
+  [-79.38, 43.65, 0.88],
+  [-73.57, 45.5, 0.72],
+  [-87.63, 41.88, 0.9],
+  [-83.05, 42.33, 0.7],
+  [-90.07, 29.95, 0.65],
+  [-95.37, 29.76, 0.82],
+  [-96.8, 32.78, 0.84],
+  [-104.99, 39.74, 0.72],
+  [-112.07, 33.45, 0.76],
+  [-115.14, 36.17, 0.78],
+  [-118.24, 34.05, 0.98],
+  [-117.16, 32.72, 0.72],
+  [-122.42, 37.77, 0.85],
+  [-122.33, 47.61, 0.76],
+  [-123.12, 49.28, 0.68],
+  [-149.9, 61.22, 0.45],
+  [-99.13, 19.43, 0.94],
+  [-103.35, 20.66, 0.64],
+  [-82.37, 23.11, 0.56],
+  [-66.11, 18.47, 0.52],
+
+  // South America
+  [-74.07, 4.71, 0.7],
+  [-77.04, -12.05, 0.72],
+  [-70.67, -33.45, 0.76],
+  [-58.38, -34.6, 0.88],
+  [-46.63, -23.55, 0.96],
+  [-43.17, -22.91, 0.84],
+  [-38.5, -12.97, 0.62],
+  [-34.88, -8.05, 0.6],
+  [-48.55, -27.59, 0.54],
+  [-66.9, 10.48, 0.62],
+
+  // Africa & Middle East
+  [31.24, 30.04, 0.94],
+  [29.92, 31.2, 0.68],
+  [3.06, 36.75, 0.62],
+  [-7.59, 33.57, 0.66],
+  [3.38, 6.52, 0.82],
+  [36.82, -1.29, 0.66],
+  [39.27, -6.79, 0.52],
+  [28.05, -26.2, 0.78],
+  [18.42, -33.92, 0.66],
+  [35.21, 31.77, 0.74],
+  [46.72, 24.71, 0.8],
+  [55.27, 25.2, 0.92],
+  [51.39, 35.69, 0.82],
+  [44.37, 33.31, 0.7],
+  [32.86, 39.93, 0.65],
+
+  // Asia
+  [72.88, 19.08, 0.96],
+  [77.21, 28.61, 0.96],
+  [77.59, 12.97, 0.82],
+  [88.36, 22.57, 0.84],
+  [80.27, 13.08, 0.76],
+  [72.83, 21.17, 0.64],
+  [67.0, 24.86, 0.78],
+  [74.36, 31.52, 0.74],
+  [100.5, 13.76, 0.84],
+  [106.63, 10.82, 0.72],
+  [103.82, 1.35, 0.92],
+  [101.69, 3.14, 0.7],
+  [106.85, -6.21, 0.84],
+  [120.98, 14.6, 0.78],
+  [114.17, 22.32, 0.94],
+  [113.26, 23.13, 0.88],
+  [121.47, 31.23, 0.98],
+  [116.41, 39.9, 0.96],
+  [117.2, 39.13, 0.74],
+  [120.16, 30.27, 0.76],
+  [104.07, 30.57, 0.76],
+  [106.55, 29.56, 0.72],
+  [114.3, 30.59, 0.74],
+  [121.56, 25.03, 0.84],
+  [126.98, 37.57, 0.94],
+  [129.08, 35.18, 0.72],
+  [139.65, 35.68, 1.0],
+  [135.5, 34.69, 0.86],
+  [136.91, 35.18, 0.74],
+  [130.4, 33.59, 0.66],
+  [141.35, 43.06, 0.6],
+  [82.93, 55.0, 0.56],
+  [104.3, 52.29, 0.45],
+  [131.89, 43.12, 0.52],
+
+  // Oceania
+  [151.21, -33.87, 0.9],
+  [144.96, -37.81, 0.78],
+  [153.03, -27.47, 0.68],
+  [115.86, -31.95, 0.64],
+  [138.6, -34.93, 0.58],
+  [174.76, -36.85, 0.72],
+  [174.78, -41.29, 0.52],
+];
+
+const DEG_TO_RAD = Math.PI / 180;
+const RAD_TO_DEG = 180 / Math.PI;
+const EARTH_RADIUS_KM = 6371;
+
+/**
+ * Convert geographic latitude / longitude (degrees) to right-handed 3D unit sphere coordinates.
+ * +Y = North Pole (90°N)
+ * +X = Equator, Prime Meridian (0°N, 0°E)
+ * +Z = Equator, 90°W (so viewed from +X looking toward origin, East is right)
+ */
+function latLonToVec3(latDeg, lonDeg, radius = 1) {
+  const lat = latDeg * DEG_TO_RAD;
+  const lon = lonDeg * DEG_TO_RAD;
+  const cosLat = Math.cos(lat);
+  return {
+    x: radius * cosLat * Math.cos(lon),
+    y: radius * Math.sin(lat),
+    z: -radius * cosLat * Math.sin(lon),
+  };
+}
+
+function vec3ToLatLon(v) {
+  const len = Math.hypot(v.x, v.y, v.z) || 1;
+  const nx = v.x / len;
+  const ny = Math.max(-1, Math.min(1, v.y / len));
+  const nz = v.z / len;
+  const lat = Math.asin(ny) * RAD_TO_DEG;
+  const lon = Math.atan2(-nz, nx) * RAD_TO_DEG;
+  return { lat, lon };
+}
+
+function normalizeLon(lon) {
+  let l = lon;
+  while (l > 180) l -= 360;
+  while (l < -180) l += 360;
+  return l;
+}
+
+function greatCircleDistanceRad(a, b) {
+  const va = latLonToVec3(a.lat, a.lon, 1);
+  const vb = latLonToVec3(b.lat, b.lon, 1);
+  const dot = Math.max(-1, Math.min(1, va.x * vb.x + va.y * vb.y + va.z * vb.z));
+  return Math.acos(dot);
+}
+
+function greatCircleDistanceDeg(a, b) {
+  return greatCircleDistanceRad(a, b) * RAD_TO_DEG;
+}
+
+function greatCircleDistanceKm(a, b) {
+  return greatCircleDistanceRad(a, b) * EARTH_RADIUS_KM;
+}
+
+/**
+ * True spherical linear interpolation between two lat/lon points.
+ */
+function slerpLatLon(a, b, t) {
+  const va = latLonToVec3(a.lat, a.lon, 1);
+  const vb = latLonToVec3(b.lat, b.lon, 1);
+  const dot = Math.max(-1, Math.min(1, va.x * vb.x + va.y * vb.y + va.z * vb.z));
+  const omega = Math.acos(dot);
+
+  if (omega < 1e-5) {
+    return {
+      lat: a.lat + (b.lat - a.lat) * t,
+      lon: a.lon + (b.lon - a.lon) * t,
+    };
+  }
+
+  const sinOmega = Math.sin(omega);
+  const wa = Math.sin((1 - t) * omega) / sinOmega;
+  const wb = Math.sin(t * omega) / sinOmega;
+
+  return vec3ToLatLon({
+    x: wa * va.x + wb * vb.x,
+    y: wa * va.y + wb * vb.y,
+    z: wa * va.z + wb * vb.z,
+  });
+}
+
+function computeBearingDeg(from, to) {
+  const φ1 = from.lat * DEG_TO_RAD;
+  const φ2 = to.lat * DEG_TO_RAD;
+  const Δλ = (to.lon - from.lon) * DEG_TO_RAD;
+  const y = Math.sin(Δλ) * Math.cos(φ2);
+  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+  return (Math.atan2(y, x) * RAD_TO_DEG + 360) % 360;
+}
+
+function formatLat(lat) {
+  const clamped = Math.max(-90, Math.min(90, lat));
+  const dir = clamped >= 0 ? 'N' : 'S';
+  return `${Math.abs(clamped).toFixed(2)}°${dir}`;
+}
+
+function formatLon(lon) {
+  const n = normalizeLon(lon);
+  const dir = n >= 0 ? 'E' : 'W';
+  return `${Math.abs(n).toFixed(2)}°${dir}`;
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+// Precompute cumulative great-circle distances along Santa's route for constant-feeling motion
+const legLengths = [];
+let totalRouteRad = 0;
+for (let i = 0; i < FLIGHT_ROUTE.length - 1; i++) {
+  const d = Math.max(0.05, greatCircleDistanceRad(FLIGHT_ROUTE[i], FLIGHT_ROUTE[i + 1]));
+  legLengths.push(d);
+  totalRouteRad += d;
+}
+
+function getWaypointProgress(waypointId) {
+  let dist = 0;
+  for (let i = 0; i < FLIGHT_ROUTE.length; i++) {
+    if (FLIGHT_ROUTE[i].id === waypointId) {
+      return dist / totalRouteRad;
+    }
+    if (i < legLengths.length) dist += legLengths[i];
+  }
+  return 0;
+}
+
+/**
+ * Compute Santa's sleigh position and telemetry from normalized route progress [0, 1).
+ */
+function computeSleighState(rawProgress) {
+  const progress = ((rawProgress % 1) + 1) % 1;
+  const targetDist = progress * totalRouteRad;
+
+  let acc = 0;
+  let legIndex = 0;
+  for (let i = 0; i < legLengths.length; i++) {
+    if (targetDist <= acc + legLengths[i] || i === legLengths.length - 1) {
+      legIndex = i;
+      break;
+    }
+    acc += legLengths[i];
+  }
+
+  const from = FLIGHT_ROUTE[legIndex];
+  const to = FLIGHT_ROUTE[legIndex + 1];
+  const legT = Math.max(0, Math.min(1, (targetDist - acc) / legLengths[legIndex]));
+
+  const pos = slerpLatLon(from, to, legT);
+  const nextLook = slerpLatLon(from, to, Math.min(1, legT + 0.04));
+  const headingDeg = computeBearingDeg(pos, nextLook);
+
+  // Subtle realistic oscillation so telemetry always feels alive
+  const altitudeFt = Math.round(
+    lerp(from.altitudeFt, to.altitudeFt, legT) + Math.sin(progress * Math.PI * 46) * 420
+  );
+  const speedMach = Number(
+    (lerp(from.speedMach, to.speedMach, legT) + Math.cos(progress * Math.PI * 38) * 0.14).toFixed(2)
+  );
+  const cloudCover = Math.round(
+    Math.max(4, Math.min(96, lerp(from.cloudCover, to.cloudCover, legT)))
+  );
+  const tempC = Math.round(lerp(from.tempC, to.tempC, legT));
+
+  // Build glowing recent trail (~16% of route behind Santa)
+  const trail = [];
+  const trailSamples = 56;
+  const trailSpan = 0.16;
+  for (let i = trailSamples; i >= 0; i--) {
+    const tp = progress - (i / trailSamples) * trailSpan;
+    if (tp < 0) continue;
+    const td = tp * totalRouteRad;
+    let a = 0;
+    let idx = 0;
+    for (let j = 0; j < legLengths.length; j++) {
+      if (td <= a + legLengths[j] || j === legLengths.length - 1) {
+        idx = j;
+        break;
+      }
+      a += legLengths[j];
+    }
+    const lt = Math.max(0, Math.min(1, (td - a) / legLengths[idx]));
+    trail.push({
+      ...slerpLatLon(FLIGHT_ROUTE[idx], FLIGHT_ROUTE[idx + 1], lt),
+      age: i / trailSamples,
+    });
+  }
+
+  // Approximate remaining distance back to North Pole
+  const distToNpwsKm = Math.round(greatCircleDistanceKm(pos, NPWS_HQ));
+
+  // Nearest active waypoint for UI display
+  const activeWaypoint = legT < 0.35 ? from : to;
+  const nextWaypointIndex = legIndex + 1;
+
+  return {
+    lat: pos.lat,
+    lon: pos.lon,
+    headingDeg,
+    altitudeFt,
+    speedMach,
+    cloudCover,
+    tempC,
+    progress,
+    legIndex,
+    legT,
+    from,
+    to,
+    activeWaypoint,
+    nextWaypointIndex,
+    trail,
+    distToNpwsKm,
+    presentsDeliveredM: Math.round(128 + progress * 2140),
+  };
+}
+
+/**
+ * Compute CogniSAT-6 (CS6) Sun-synchronous Low Earth Orbit state.
+ * Inclination: 97.4° (polar SSO), altitude ~506 km, period ~5676 s (94.6 min).
+ * Includes an optional RAAN / phase offset so jumping to a target can showcase a live pass.
+ */
+function computeCS6State(simTimeSec, { phaseOffsetRad = 0, raanOffsetDeg = 0 } = {}) {
+  const ORBIT_PERIOD_SEC = 5676;
+  const INCLINATION_RAD = 97.4 * DEG_TO_RAD;
+  const EARTH_ROT_DEG_PER_SEC = 360 / 86164; // sidereal day
+
+  const meanAnomaly = (simTimeSec / ORBIT_PERIOD_SEC) * Math.PI * 2 + phaseOffsetRad;
+  const raanDeg = normalizeLon(18 + raanOffsetDeg - simTimeSec * EARTH_ROT_DEG_PER_SEC);
+  const raanRad = raanDeg * DEG_TO_RAD;
+
+  // Position in ECI frame converted directly to rotating Earth frame
+  const cosU = Math.cos(meanAnomaly);
+  const sinU = Math.sin(meanAnomaly);
+  const cosI = Math.cos(INCLINATION_RAD);
+  const sinI = Math.sin(INCLINATION_RAD);
+
+  const sinLat = sinI * sinU;
+  const lat = Math.asin(Math.max(-1, Math.min(1, sinLat))) * RAD_TO_DEG;
+  const lon = normalizeLon(Math.atan2(cosI * sinU, cosU) * RAD_TO_DEG + raanRad * RAD_TO_DEG);
+
+  // Subtle realistic orbital altitude variation (perigee/apogee eccentricity)
+  const altitudeKm = Number((504.2 + Math.sin(meanAnomaly) * 6.8 + Math.cos(meanAnomaly * 2) * 1.1).toFixed(1));
+  const velocityKms = Number((7.61 - (altitudeKm - 504) * 0.0012).toFixed(2));
+
+  // Build full orbit ring for 3D globe rendering (in current Earth-fixed frame)
+  const orbitRing = [];
+  const samples = 128;
+  for (let i = 0; i <= samples; i++) {
+    const u = (i / samples) * Math.PI * 2;
+    const sLat = Math.asin(Math.max(-1, Math.min(1, sinI * Math.sin(u)))) * RAD_TO_DEG;
+    const sLon = normalizeLon(Math.atan2(cosI * Math.sin(u), Math.cos(u)) * RAD_TO_DEG + raanDeg);
+    orbitRing.push({ lat: sLat, lon: sLon });
+  }
+
+  // Ground swath half-angle on Earth surface (degrees).
+  // Represents CS6 wide-area agile hyperspectral + optical acquisition footprint.
+  const swathRadiusDeg = 22.5;
+  const agileTrackingRadiusDeg = 35.0;
+
+  return {
+    lat,
+    lon,
+    altitudeKm,
+    velocityKms,
+    inclinationDeg: 97.4,
+    periodMin: 94.6,
+    orbitNumber: 1042 + Math.floor((simTimeSec + 4200) / ORBIT_PERIOD_SEC),
+    orbitRing,
+    swathRadiusDeg,
+    agileTrackingRadiusDeg,
+    phaseRad: meanAnomaly,
+    raanDeg,
+  };
+}
+
+/**
+ * Compute phase & RAAN offsets that place CS6 on a dramatic polar pass directly near a target lat/lon.
+ */
+function computeAlignedOrbitOffsets(targetLat, targetLon, simTimeSec) {
+  const ORBIT_PERIOD_SEC = 5676;
+  const INCLINATION_RAD = 97.4 * DEG_TO_RAD;
+  const EARTH_ROT_DEG_PER_SEC = 360 / 86164;
+
+  // Choose ascending branch phase u such that sin(u) = sin(targetLat) / sin(inc)
+  const ratio = Math.max(-0.98, Math.min(0.98, Math.sin(targetLat * DEG_TO_RAD) / Math.sin(INCLINATION_RAD)));
+  const u = Math.asin(ratio);
+  const currentU = (simTimeSec / ORBIT_PERIOD_SEC) * Math.PI * 2;
+  const phaseOffsetRad = u - currentU;
+
+  // Compute satellite lon delta from RAAN at u, then solve RAAN to place slightly east/west for cinematic cone angle
+  const relLonDeg = Math.atan2(Math.cos(INCLINATION_RAD) * Math.sin(u), Math.cos(u)) * RAD_TO_DEG;
+  const desiredLon = normalizeLon(targetLon + 7.5); // Slight offset so conical swath & lock beam read in 3D!
+  const desiredRaan = normalizeLon(desiredLon - relLonDeg);
+  const raanOffsetDeg = desiredRaan - (18 - simTimeSec * EARTH_ROT_DEG_PER_SEC);
+
+  return { phaseOffsetRad, raanOffsetDeg };
+}
+
+/**
+ * Evaluate link status between CS6, Santa's sleigh, and North Pole Weather Station (NPWS-HQ).
+ */
+function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
+  const sepDeg = greatCircleDistanceDeg(cs6, sleigh);
+  const sepKm = Math.round(greatCircleDistanceKm(cs6, sleigh));
+  const npwsSepDeg = greatCircleDistanceDeg(cs6, NPWS_HQ);
+  const npwsSepKm = Math.round(greatCircleDistanceKm(cs6, NPWS_HQ));
+
+  const inCoreSwath = sepDeg <= cs6.swathRadiusDeg;
+  const inAgileCone = sepDeg <= cs6.agileTrackingRadiusDeg;
+  const locked = inAgileCone;
+
+  // Confidence decays smoothly from ~99.2% at nadir to ~88.5% at edge of agile cone
+  let confidence = 0;
+  if (locked) {
+    const norm = sepDeg / cs6.agileTrackingRadiusDeg;
+    confidence = Math.max(
+      87.2,
+      Math.min(99.6, 99.1 - norm * norm * 8.4 + Math.sin(simTimeSec * 1.9) * 0.45)
+    );
+  } else {
+    confidence = Math.max(12, 42 - (sepDeg - cs6.agileTrackingRadiusDeg) * 0.4);
+  }
+
+  // Approximate off-nadir gimbal slew angle
+  const offNadirDeg = Number(Math.min(54, sepDeg * 1.15).toFixed(1));
+
+  // Simulated edge AI processing latency onboard CS6 (Intel Movidius Myriad X / CS6 VPU)
+  const edgeLatencyMs = locked
+    ? Math.round(13 + Math.abs(Math.sin(simTimeSec * 1.3)) * 3.5 + (sleigh.cloudCover > 60 ? 2 : 0))
+    : Math.round(19 + Math.abs(Math.cos(simTimeSec * 0.9)) * 4);
+
+  // Downlink bandwidth savings: raw hyperspectral cube (~184 MB/frame) vs edge JSON alert (~1.4 KB)
+  const rawFrameMb = 184.0;
+  const alertKb = locked ? 1.42 : 0.68;
+  const bandwidthSavingsPct = Number(((1 - alertKb / (rawFrameMb * 1024)) * 100).toFixed(3));
+
+  // S-band signal strength bars (1..5) based on distance to NPWS-HQ relay
+  const npwsSignalDbm = Math.round(-72 - Math.min(28, npwsSepDeg * 0.16) + Math.sin(simTimeSec * 0.7) * 1.5);
+  const signalBars = npwsSepDeg < 55 ? 5 : npwsSepDeg < 90 ? 4 : npwsSepDeg < 130 ? 3 : 2;
+
+  return {
+    locked,
+    lockMode: inCoreSwath ? 'TARGET LOCKED' : inAgileCone ? 'SLEW LOCK' : 'ACQUIRING',
+    sepDeg: Number(sepDeg.toFixed(1)),
+    sepKm,
+    offNadirDeg,
+    confidence: Number(confidence.toFixed(1)),
+    reindeerCount: locked ? 9 : 0,
+    edgeLatencyMs,
+    rawFrameMb,
+    alertKb,
+    bandwidthSavingsPct,
+    npwsSepDeg: Number(npwsSepDeg.toFixed(1)),
+    npwsSepKm,
+    npwsRelayActive: true, // Polar relay mesh keeps NPWS-HQ link continuous
+    npwsSignalDbm,
+    signalBars,
+  };
+}
+
+    // ===== 2. App State =====
+    const ROUTE_DURATION_SEC = 720;
+    const MAX_LOGS = 80;
+    const startProgress = Math.max(0, getWaypointProgress('dublin') - 0.008);
+    const initSleigh = computeSleighState(startProgress);
+    const initOffsets = computeAlignedOrbitOffsets(initSleigh.lat, initSleigh.lon, 0);
+    const initCs6 = computeCS6State(0, initOffsets);
+    const initLink = evaluateTrackingLink(initCs6, initSleigh, 0);
+
+    let simState = {
+      simTimeSec: 0,
+      routeProgress: startProgress,
+      orbitOffsets: initOffsets,
+      sleigh: initSleigh,
+      cs6: initCs6,
+      link: initLink,
+    };
+    let speed = 1;
+    let isPaused = false;
+    let trackSanta = false;
+    let spectrum = 'optical';
+    let formatMode = 'text';
+    let logCounter = 0;
+    let lastLogMs = 0;
+    let lastLeg = initSleigh.legIndex;
+    let lastLock = initLink.locked;
+    const wallStart = Date.now();
+    const logs = [];
+
+    const cam = {
+      lat: 56, lon: -8, zoom: 1.15,
+      targetLat: 56, targetLon: -8, targetZoom: 1.15,
+      dragging: false, lastX: 0, lastY: 0,
+    };
+
+    function fmtUtc(d = new Date()) {
+      return `${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}:${String(d.getUTCSeconds()).padStart(2,'0')} UTC`;
+    }
+    function fmtMet(sec) {
+      const t = Math.max(0, Math.floor(sec));
+      return `T+${String(Math.floor(t/3600)).padStart(2,'0')}:${String(Math.floor((t%3600)/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
+    }
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // ===== 3. DOM Refs & Logging =====
+    const $ = (id) => document.getElementById(id);
+    const termBody = $('termBody');
+
+    function renderLogs() {
+      $('pktCount').textContent = `(${logs.length} pkts)`;
+      if (!logs.length) {
+        termBody.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#64748B">Waiting for CS6 S-band telemetry packet...</div>';
+        return;
+      }
+      const clsMap = { CS6_EDGE_AI: 'src-cs6', TARGET_LOCK: 'src-lock', NPWS_HQ: 'src-npws', SYS_WARN: 'src-warn' };
+      termBody.innerHTML = logs.map((e) => {
+        const c = clsMap[e.source] || 'src-cs6';
+        if (formatMode === 'json') {
+          return `<div class="log-row"><span class="log-ts">[${e.ts}]</span><span class="${c}">${esc(JSON.stringify(e.payload))}</span></div>`;
+        }
+        return `<div class="log-row"><span class="log-ts">[${e.ts}]</span><span class="${c}">${e.source} &gt;</span> <span style="color:#E2E8F0">${esc(e.msg)}</span></div>`;
+      }).join('');
+      termBody.scrollTop = termBody.scrollHeight;
+    }
+
+    function pushLog(source, msg, payload = {}) {
+      logCounter++;
+      logs.push({ id: logCounter, ts: fmtUtc(), source, msg, payload: { src: source, ts: new Date().toISOString(), ...payload } });
+      if (logs.length > MAX_LOGS) logs.shift();
+      renderLogs();
+    }
+
+    // Seed initial packets
+    pushLog('CS6_EDGE_AI', `CogniSAT-6 SSO link acquired (Orbit #${initCs6.orbitNumber}, Alt ${initCs6.altitudeKm} km). Edge VPU online.`, { orbit: initCs6.orbitNumber, alt_km: initCs6.altitudeKm, status: 'NOMINAL' });
+    pushLog('TARGET_LOCK', `Target locked approaching ${initSleigh.to.name}. Speed: Mach ${initSleigh.speedMach.toFixed(1)}. Cloud cover: ${initSleigh.cloudCover}% (Penetrated via AI filtering).`, { obj: 'SLEIGH_01', conf: initLink.confidence, reindeer: 9, mach: initSleigh.speedMach });
+    pushLog('NPWS_HQ', `Packet ACK (${initLink.alertKb} KB JSON, ${initLink.bandwidthSavingsPct.toFixed(3)}% BW saved). ${initSleigh.to.npwsAction}`, { ack: true, bw_saved_pct: initLink.bandwidthSavingsPct, latency_ms: initLink.edgeLatencyMs });
+
+    // ===== 4. Controls =====
+    function jumpTo(wpId) {
+      const wp = FLIGHT_ROUTE.find((w) => w.id === wpId);
+      if (!wp) return;
+      const np = getWaypointProgress(wpId);
+      const sl = computeSleighState(np);
+      const off = computeAlignedOrbitOffsets(sl.lat, sl.lon, simState.simTimeSec);
+      const c6 = computeCS6State(simState.simTimeSec, off);
+      const lk = evaluateTrackingLink(c6, sl, simState.simTimeSec);
+      simState = { ...simState, routeProgress: np, orbitOffsets: off, sleigh: sl, cs6: c6, link: lk };
+      lastLeg = sl.legIndex;
+      lastLock = lk.locked;
+      cam.targetLat = wp.id === 'north-pole-start' ? 74 : Math.max(-72, Math.min(82, sl.lat * 0.9 + 5));
+      cam.targetLon = sl.lon;
+      cam.targetZoom = wp.id === 'dublin' ? 1.48 : wp.id === 'north-pole-start' ? 1.18 : 1.32;
+      pushLog('TARGET_LOCK', `Jump command -> ${wp.name}. CS6 agile slew aligned (${lk.offNadirDeg.toFixed(1)}° off-nadir).`, { cmd: 'JUMP', target: wp.id, conf: lk.confidence });
+      pushLog('NPWS_HQ', wp.npwsAction, { ack: true, target: wp.id });
+      updateTelemetryUI();
+    }
+
+    $('btnDublin').addEventListener('click', () => jumpTo('dublin'));
+    $('btnNorthPole').addEventListener('click', () => jumpTo('north-pole-start'));
+    $('btnNextStop').addEventListener('click', () => {
+      const nextIdx = (simState.sleigh.legIndex + 1) % (FLIGHT_ROUTE.length - 1);
+      jumpTo(FLIGHT_ROUTE[nextIdx].id);
+    });
+    $('btnAlign').addEventListener('click', () => {
+      const off = computeAlignedOrbitOffsets(simState.sleigh.lat, simState.sleigh.lon, simState.simTimeSec);
+      const c6 = computeCS6State(simState.simTimeSec, off);
+      const lk = evaluateTrackingLink(c6, simState.sleigh, simState.simTimeSec);
+      simState = { ...simState, orbitOffsets: off, cs6: c6, link: lk };
+      lastLock = lk.locked;
+      pushLog('CS6_EDGE_AI', `Orbital pass re-aligned above SLEIGH_01 (${simState.sleigh.activeWaypoint.shortName}). Target lock confirmed.`, { cmd: 'ALIGN_CS6', conf: lk.confidence });
+      updateTelemetryUI();
+    });
+    $('btnFollow').addEventListener('click', () => {
+      trackSanta = !trackSanta;
+      $('btnFollow').classList.toggle('active-cyan', trackSanta);
+      $('btnFollow').textContent = trackSanta ? 'FOLLOWING' : 'FOLLOW';
+    });
+    $('btnZoomIn').addEventListener('click', () => { cam.targetZoom = Math.min(2.35, cam.targetZoom + 0.22); });
+    $('btnZoomOut').addEventListener('click', () => { cam.targetZoom = Math.max(0.72, cam.targetZoom - 0.22); });
+    $('btnReset').addEventListener('click', () => {
+      cam.targetLat = Math.max(-72, Math.min(80, simState.sleigh.lat));
+      cam.targetLon = simState.sleigh.lon;
+      cam.targetZoom = 1.12;
+    });
+    $('btnPause').addEventListener('click', () => {
+      isPaused = !isPaused;
+      $('btnPause').textContent = isPaused ? 'Resume' : 'Pause';
+      $('btnPause').className = isPaused ? 'btn btn-gold' : 'btn btn-crimson';
+      $('liveLabel').textContent = isPaused ? 'HOLD' : 'LIVE';
+      pushLog('CS6_EDGE_AI', isPaused ? 'Simulation clock PAUSED by operator.' : 'Simulation clock RESUMED.', { paused: isPaused });
+    });
+    $('btnFormat').addEventListener('click', () => {
+      formatMode = formatMode === 'text' ? 'json' : 'text';
+      $('btnFormat').textContent = formatMode === 'json' ? 'JSON' : 'LOG';
+      $('btnFormat').classList.toggle('active-cyan', formatMode === 'json');
+      renderLogs();
+    });
+    $('btnClear').addEventListener('click', () => { logs.length = 0; renderLogs(); });
+
+    $('speedSeg').querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        speed = Number(btn.dataset.speed);
+        $('speedSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+        pushLog('CS6_EDGE_AI', `Time-warp multiplier set to ${speed}x.`, { speed_x: speed });
+      });
+    });
+
+    $('spectrumSeg').querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        spectrum = btn.dataset.mode;
+        $('spectrumSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    // ===== 5. Interactive 3D Globe Renderer =====
+    const globeCanvas = $('globeCanvas');
+    const gctx = globeCanvas.getContext('2d');
+    const STARS = Array.from({ length: 180 }, (_, i) => {
+      const s1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+      const s2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+      const s3 = Math.sin(i * 419.2 + 74.1) * 43758.5453;
+      const r1 = s1 - Math.floor(s1), r2 = s2 - Math.floor(s2), r3 = s3 - Math.floor(s3);
+      return { x: r1, y: r2, size: r3 > 0.88 ? 1.8 : r3 > 0.6 ? 1.2 : 0.8, alpha: 0.25 + r3 * 0.65, tw: r1 * Math.PI * 2, col: r3 > 0.92 ? '#00E5FF' : r3 < 0.08 ? '#FFD166' : '#E2E8F0' };
+    });
+    const FULL_ROUTE = [];
+    for (let i = 0; i < FLIGHT_ROUTE.length - 1; i++) {
+      for (let s = 0; s < 14; s++) FULL_ROUTE.push(slerpLatLon(FLIGHT_ROUTE[i], FLIGHT_ROUTE[i + 1], s / 14));
+    }
+    FULL_ROUTE.push(FLIGHT_ROUTE[FLIGHT_ROUTE.length - 1]);
+
+    function buildFootprint(lat, lon, rDeg, segs = 40) {
+      const f1 = lat * DEG_TO_RAD, l1 = lon * DEG_TO_RAD, d = rDeg * DEG_TO_RAD;
+      const sf = Math.sin(f1), cf = Math.cos(f1), sd = Math.sin(d), cd = Math.cos(d);
+      const pts = [];
+      for (let i = 0; i <= segs; i++) {
+        const th = (i / segs) * Math.PI * 2;
+        const sf2 = sf * cd + cf * sd * Math.cos(th);
+        const f2 = Math.asin(Math.max(-1, Math.min(1, sf2)));
+        const l2 = l1 + Math.atan2(Math.sin(th) * sd * cf, cd - sf * sf2);
+        pts.push({ lat: f2 / DEG_TO_RAD, lon: l2 / DEG_TO_RAD });
+      }
+      return pts;
+    }
+
+    function projPt(lat, lon, altScale, c, globeR, cx, cy) {
+      const v = latLonToVec3(lat, lon, altScale);
+      const px = -v.x * c.so - v.z * c.co;
+      const pzh = v.x * c.co - v.z * c.so;
+      const py = v.y * c.cl - pzh * c.sl;
+      const pz = v.y * c.sl + pzh * c.cl;
+      const sc = 4.6 / (4.6 - pz * 0.65);
+      return { x: cx + px * globeR * sc, y: cy - py * globeR * sc, z: pz };
+    }
+
+    globeCanvas.addEventListener('pointerdown', (e) => {
+      cam.dragging = true; cam.lastX = e.clientX; cam.lastY = e.clientY;
+      if (trackSanta) { trackSanta = false; $('btnFollow').classList.remove('active-cyan'); $('btnFollow').textContent = 'FOLLOW'; }
+      globeCanvas.setPointerCapture?.(e.pointerId);
+    });
+    globeCanvas.addEventListener('pointermove', (e) => {
+      if (!cam.dragging) return;
+      const dx = e.clientX - cam.lastX, dy = e.clientY - cam.lastY;
+      cam.lastX = e.clientX; cam.lastY = e.clientY;
+      const sens = 0.34 / Math.max(0.7, cam.zoom);
+      cam.targetLon -= dx * sens;
+      cam.targetLat = Math.max(-80, Math.min(84, cam.targetLat + dy * sens));
+    });
+    globeCanvas.addEventListener('pointerup', (e) => { cam.dragging = false; globeCanvas.releasePointerCapture?.(e.pointerId); });
+    globeCanvas.addEventListener('pointercancel', (e) => { cam.dragging = false; });
+    globeCanvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      cam.targetZoom = Math.max(0.72, Math.min(2.35, cam.targetZoom + (e.deltaY > 0 ? -0.12 : 0.12)));
+    }, { passive: false });
+
+    function drawGlobe(t) {
+      const wrap = globeCanvas.parentElement;
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (globeCanvas.width !== Math.floor(w * dpr) || globeCanvas.height !== Math.floor(h * dpr)) {
+        globeCanvas.width = Math.max(1, Math.floor(w * dpr));
+        globeCanvas.height = Math.max(1, Math.floor(h * dpr));
+      }
+
+      if (trackSanta && !cam.dragging) {
+        cam.targetLat = Math.max(-72, Math.min(82, simState.sleigh.lat * 0.92 + 6));
+        cam.targetLon = simState.sleigh.lon;
+      }
+      cam.lat += (cam.targetLat - cam.lat) * 0.085;
+      cam.lon += (((cam.targetLon - cam.lon + 540) % 360) - 180) * 0.085;
+      cam.zoom += (cam.targetZoom - cam.zoom) * 0.1;
+
+      const c = {
+        sl: Math.sin(cam.lat * DEG_TO_RAD), cl: Math.cos(cam.lat * DEG_TO_RAD),
+        so: Math.sin(cam.lon * DEG_TO_RAD), co: Math.cos(cam.lon * DEG_TO_RAD),
+      };
+      const cx = w * 0.5, cy = h * 0.5;
+      const globeR = Math.min(w, h) * 0.36 * cam.zoom;
+      const ctx = gctx;
+
+      ctx.save(); ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#050811'; ctx.fillRect(0, 0, w, h);
+
+      const bg = ctx.createRadialGradient(cx, cy, globeR * 0.2, cx, cy, Math.max(w, h) * 0.72);
+      bg.addColorStop(0, 'rgba(0,48,84,0.26)'); bg.addColorStop(0.55, 'rgba(7,11,20,0.85)'); bg.addColorStop(1, '#04070E');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+      for (const s of STARS) {
+        ctx.globalAlpha = s.alpha * (0.7 + 0.3 * Math.sin(t * 1.4 + s.tw));
+        ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.size, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Reticle ring
+      ctx.save(); ctx.strokeStyle = 'rgba(0,229,255,0.08)'; ctx.setLineDash([4, 8]);
+      ctx.beginPath(); ctx.arc(cx, cy, globeR * 1.24, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+
+      // Atmospheric halo
+      const atm = ctx.createRadialGradient(cx, cy, globeR * 0.88, cx, cy, globeR * 1.24);
+      atm.addColorStop(0, 'rgba(0,229,255,0.14)'); atm.addColorStop(0.45, 'rgba(0,140,255,0.16)'); atm.addColorStop(1, 'rgba(0,229,255,0)');
+      ctx.fillStyle = atm; ctx.beginPath(); ctx.arc(cx, cy, globeR * 1.24, 0, Math.PI * 2); ctx.fill();
+
+      // Back-hemisphere orbit ring
+      ctx.save(); ctx.beginPath(); let pen = false;
+      for (const pt of simState.cs6.orbitRing) {
+        const p = projPt(pt.lat, pt.lon, 1.14, c, globeR, cx, cy);
+        if (p.z < 0) { pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } else pen = false;
+      }
+      ctx.strokeStyle = 'rgba(0,229,255,0.16)'; ctx.setLineDash([4, 6]); ctx.stroke(); ctx.restore();
+
+      // Clipped Earth surface
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, globeR, 0, Math.PI * 2); ctx.clip();
+      const ocean = ctx.createRadialGradient(cx - globeR * 0.28, cy - globeR * 0.28, globeR * 0.08, cx, cy, globeR * 1.05);
+      ocean.addColorStop(0, '#0E2440'); ocean.addColorStop(0.5, '#081529'); ocean.addColorStop(1, '#040914');
+      ctx.fillStyle = ocean; ctx.fillRect(cx - globeR - 2, cy - globeR - 2, globeR * 2 + 4, globeR * 2 + 4);
+
+      // Graticule
+      ctx.strokeStyle = 'rgba(0,229,255,0.075)'; ctx.lineWidth = 0.8;
+      for (let la = -60; la <= 60; la += 30) {
+        ctx.beginPath(); pen = false;
+        for (let lo = -180; lo <= 180; lo += 6) {
+          const p = projPt(la, lo, 1, c, globeR, cx, cy);
+          if (p.z > 0) { pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } else pen = false;
+        }
+        ctx.stroke();
+      }
+      for (let lo = -180; lo < 180; lo += 30) {
+        ctx.beginPath(); pen = false;
+        for (let la = -84; la <= 84; la += 6) {
+          const p = projPt(la, lo, 1, c, globeR, cx, cy);
+          if (p.z > 0) { pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } else pen = false;
+        }
+        ctx.stroke();
+      }
+
+      // Continents
+      for (const poly of CONTINENTS) {
+        let anyFront = false;
+        const pts = poly.map(([lo, la]) => {
+          const p = projPt(la, lo, 1, c, globeR, cx, cy);
+          if (p.z >= -0.02) anyFront = true;
+          return p;
+        });
+        if (!anyFront) continue;
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          let x = p.x, y = p.y;
+          if (p.z < 0) { const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1; x = cx + dx/d*globeR; y = cy + dy/d*globeR; }
+          idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(18,34,60,0.9)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(0,229,255,0.28)'; ctx.lineWidth = 0.9; ctx.stroke();
+      }
+
+      // Glowing city lights
+      for (const [lo, la, inten] of CITY_LIGHTS) {
+        const p = projPt(la, lo, 1.001, c, globeR, cx, cy);
+        if (p.z <= 0.04) continue;
+        const fade = Math.min(1, p.z * 2.5);
+        const r = (1.6 + inten * 2.8) * Math.min(1.4, cam.zoom * 0.95);
+        const cg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.6);
+        cg.addColorStop(0, `rgba(255,224,130,${0.85*inten*fade})`);
+        cg.addColorStop(0.4, `rgba(255,179,71,${0.35*inten*fade})`);
+        cg.addColorStop(1, 'rgba(255,160,0,0)');
+        ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(255,245,200,${0.9*inten*fade})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(0.9, r * 0.45), 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Inner limb sheen
+      const rim = ctx.createRadialGradient(cx, cy, globeR * 0.78, cx, cy, globeR);
+      rim.addColorStop(0, 'rgba(0,229,255,0)'); rim.addColorStop(0.86, 'rgba(0,190,255,0.08)'); rim.addColorStop(1, 'rgba(0,229,255,0.34)');
+      ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(cx, cy, globeR, 0, Math.PI * 2); ctx.fill();
+
+      // Full route dashed line
+      ctx.save(); ctx.beginPath(); pen = false;
+      for (const pt of FULL_ROUTE) {
+        const p = projPt(pt.lat, pt.lon, 1.005, c, globeR, cx, cy);
+        if (p.z > 0) { pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } else pen = false;
+      }
+      ctx.strokeStyle = 'rgba(255,209,102,0.22)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+
+      // Glowing sleigh trail
+      const trail = simState.sleigh.trail;
+      for (let i = 1; i < trail.length; i++) {
+        const p0 = projPt(trail[i-1].lat, trail[i-1].lon, 1.012, c, globeR, cx, cy);
+        const p1 = projPt(trail[i].lat, trail[i].lon, 1.012, c, globeR, cx, cy);
+        if (p0.z <= 0 || p1.z <= 0) continue;
+        const a = 1 - trail[i].age;
+        ctx.save();
+        ctx.strokeStyle = a > 0.7 ? `rgba(255,59,92,${a*0.95})` : `rgba(255,209,102,${a*0.78})`;
+        ctx.lineWidth = 1.2 + a * 2.4; ctx.shadowColor = a > 0.65 ? '#FF3B5C' : '#FFD166'; ctx.shadowBlur = 10 * a;
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke(); ctx.restore();
+      }
+
+      // Footprint on Earth surface
+      const { cs6, sleigh, link } = simState;
+      const fpCenter = link.locked ? slerpLatLon(cs6, sleigh, 0.65) : { lat: cs6.lat, lon: cs6.lon };
+      const fpRadius = link.locked ? 13.5 : cs6.swathRadiusDeg * 0.72;
+      const fpPts = buildFootprint(fpCenter.lat, fpCenter.lon, fpRadius, 40)
+        .map((pt) => projPt(pt.lat, pt.lon, 1.003, c, globeR, cx, cy)).filter((p) => p.z > 0.02);
+      if (fpPts.length > 3) {
+        ctx.save(); ctx.beginPath();
+        fpPts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = link.locked ? 'rgba(255,59,92,0.14)' : 'rgba(0,229,255,0.12)'; ctx.fill();
+        ctx.strokeStyle = link.locked ? 'rgba(255,59,92,0.75)' : 'rgba(0,229,255,0.62)';
+        ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t * 14; ctx.stroke(); ctx.restore();
+      }
+
+      // Waypoint pins (Dublin highlighted)
+      for (const wp of FLIGHT_ROUTE) {
+        if (wp.id === 'north-pole-start' || wp.id === 'north-pole-return') continue;
+        const p = projPt(wp.lat, wp.lon, 1.004, c, globeR, cx, cy);
+        if (p.z <= 0.12) continue;
+        const isDub = wp.id === 'dublin';
+        ctx.fillStyle = isDub ? '#00E5FF' : 'rgba(255,209,102,0.72)';
+        ctx.beginPath(); ctx.arc(p.x, p.y, isDub ? 3.2 : 1.7, 0, Math.PI * 2); ctx.fill();
+        if (isDub) {
+          const pr = 5 + ((t * 12) % 10);
+          ctx.strokeStyle = `rgba(0,229,255,${Math.max(0, 0.75 - pr/16)})`;
+          ctx.beginPath(); ctx.arc(p.x, p.y, pr, 0, Math.PI * 2); ctx.stroke();
+          ctx.font = '600 9.5px "JetBrains Mono", monospace'; ctx.fillStyle = '#00E5FF';
+          ctx.fillText('DUBLIN (HQ)', p.x + 8, p.y + 3);
+        } else if (cam.zoom > 1.25 || ['tokyo','sydney','new-york','london','sao-paulo'].includes(wp.id)) {
+          ctx.font = '500 8.5px "JetBrains Mono", monospace'; ctx.fillStyle = 'rgba(226,232,240,0.55)';
+          ctx.fillText(wp.shortName.toUpperCase(), p.x + 5, p.y + 3);
+        }
+      }
+      ctx.restore(); // end globe clip
+
+      // Crisp rim stroke
+      ctx.strokeStyle = 'rgba(0,229,255,0.36)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(cx, cy, globeR, 0, Math.PI * 2); ctx.stroke();
+
+      // Front-hemisphere CS6 orbit ring
+      ctx.save(); ctx.beginPath(); pen = false;
+      for (const pt of cs6.orbitRing) {
+        const p = projPt(pt.lat, pt.lon, 1.14, c, globeR, cx, cy);
+        if (p.z >= 0) { pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } else pen = false;
+      }
+      ctx.strokeStyle = 'rgba(0,229,255,0.55)'; ctx.lineWidth = 1.35; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -t * 16;
+      ctx.shadowColor = '#00E5FF'; ctx.shadowBlur = 6; ctx.stroke(); ctx.restore();
+
+      // NPWS-HQ beacon
+      const npws = projPt(NPWS_HQ.lat, NPWS_HQ.lon, 1.005, c, globeR, cx, cy);
+      if (npws.z > -0.1) {
+        ctx.save(); ctx.globalAlpha = npws.z > 0 ? 1 : 0.4;
+        const rr = 6 + ((t * 14) % 16);
+        ctx.strokeStyle = `rgba(0,230,118,${Math.max(0, 0.9 - rr/22)})`; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(npws.x, npws.y, rr, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#00E676'; ctx.shadowColor = '#00E676'; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.arc(npws.x, npws.y, 4, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        const lbl = 'NPWS-HQ (90°N)', tw = ctx.measureText(lbl).width;
+        ctx.fillStyle = 'rgba(7,11,20,0.85)'; ctx.strokeStyle = 'rgba(0,230,118,0.55)';
+        ctx.fillRect(npws.x + 8, npws.y - 16, tw + 10, 15); ctx.strokeRect(npws.x + 8, npws.y - 16, tw + 10, 15);
+        ctx.fillStyle = '#00E676'; ctx.fillText(lbl, npws.x + 13, npws.y - 5.5);
+        ctx.restore();
+      }
+
+      // CS6 -> NPWS-HQ animated relay arc
+      const satPos = projPt(cs6.lat, cs6.lon, 1.14, c, globeR, cx, cy);
+      const slPos = projPt(sleigh.lat, sleigh.lon, 1.018, c, globeR, cx, cy);
+      const arcPts = [];
+      for (let i = 0; i <= 32; i++) {
+        const u = i / 32, ip = slerpLatLon(cs6, NPWS_HQ, u);
+        arcPts.push(projPt(ip.lat, ip.lon, 1.14 * (1 - u) + 1.005 * u + Math.sin(u * Math.PI) * 0.16, c, globeR, cx, cy));
+      }
+      ctx.save(); ctx.beginPath(); pen = false;
+      for (const p of arcPts) {
+        if (p.z > -0.25) { pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } else pen = false;
+      }
+      ctx.strokeStyle = 'rgba(0,229,255,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]); ctx.lineDashOffset = -t * 28;
+      ctx.shadowColor = '#00E5FF'; ctx.shadowBlur = 8; ctx.stroke(); ctx.restore();
+      for (let k = 0; k < 3; k++) {
+        const p = arcPts[Math.min(32, Math.floor(((t * 0.42 + k / 3) % 1) * 32))];
+        if (p.z > -0.2) { ctx.save(); ctx.fillStyle = '#00E5FF'; ctx.shadowColor = '#00E5FF'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(p.x, p.y, 2.7, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      }
+
+      // Sensor cone silhouette
+      if (satPos.z > -0.15 && fpPts.length > 2) {
+        const cands = [
+          fpPts.reduce((b,p) => p.x < b.x ? p : b, fpPts[0]),
+          fpPts.reduce((b,p) => p.x > b.x ? p : b, fpPts[0]),
+          fpPts.reduce((b,p) => p.y < b.y ? p : b, fpPts[0]),
+          fpPts.reduce((b,p) => p.y > b.y ? p : b, fpPts[0]),
+        ];
+        let pA = cands[0], pB = cands[1], maxSpan = -1;
+        for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
+          let d = Math.abs(Math.atan2(cands[i].y-satPos.y, cands[i].x-satPos.x) - Math.atan2(cands[j].y-satPos.y, cands[j].x-satPos.x));
+          if (d > Math.PI) d = Math.PI * 2 - d;
+          if (d > maxSpan) { maxSpan = d; pA = cands[i]; pB = cands[j]; }
+        }
+        const cg = ctx.createLinearGradient(satPos.x, satPos.y, (pA.x+pB.x)/2, (pA.y+pB.y)/2);
+        cg.addColorStop(0, link.locked ? 'rgba(255,59,92,0.34)' : 'rgba(0,229,255,0.28)');
+        cg.addColorStop(1, link.locked ? 'rgba(255,59,92,0.04)' : 'rgba(0,229,255,0.03)');
+        ctx.save(); ctx.beginPath(); ctx.moveTo(satPos.x, satPos.y); ctx.lineTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.closePath();
+        ctx.fillStyle = cg; ctx.fill();
+        ctx.strokeStyle = link.locked ? 'rgba(255,59,92,0.48)' : 'rgba(0,229,255,0.38)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(satPos.x, satPos.y); ctx.lineTo(pA.x, pA.y); ctx.moveTo(satPos.x, satPos.y); ctx.lineTo(pB.x, pB.y); ctx.stroke(); ctx.restore();
+      }
+
+      // Animated tracking beam CS6 -> Sleigh
+      if (link.locked && satPos.z > -0.2 && slPos.z > -0.2) {
+        ctx.save(); ctx.strokeStyle = '#FF3B5C'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.lineDashOffset = -t * 38;
+        ctx.shadowColor = '#FF3B5C'; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.moveTo(satPos.x, satPos.y); ctx.lineTo(slPos.x, slPos.y); ctx.stroke(); ctx.restore();
+      }
+
+      // Sleigh marker
+      if (slPos.z > -0.05) {
+        ctx.save();
+        const pr = 7 + ((t * 18) % 14);
+        ctx.strokeStyle = link.locked ? `rgba(255,59,92,${Math.max(0, 0.9 - pr/21)})` : `rgba(255,209,102,${Math.max(0, 0.85 - pr/21)})`;
+        ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(slPos.x, slPos.y, pr, 0, Math.PI * 2); ctx.stroke();
+        if (link.locked) {
+          const br = 12, l = 4.5; ctx.strokeStyle = '#FF3B5C'; ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(slPos.x-br,slPos.y-br+l); ctx.lineTo(slPos.x-br,slPos.y-br); ctx.lineTo(slPos.x-br+l,slPos.y-br);
+          ctx.moveTo(slPos.x+br-l,slPos.y-br); ctx.lineTo(slPos.x+br,slPos.y-br); ctx.lineTo(slPos.x+br,slPos.y-br+l);
+          ctx.moveTo(slPos.x-br,slPos.y+br-l); ctx.lineTo(slPos.x-br,slPos.y+br); ctx.lineTo(slPos.x-br+l,slPos.y+br);
+          ctx.moveTo(slPos.x+br-l,slPos.y+br); ctx.lineTo(slPos.x+br,slPos.y+br); ctx.lineTo(slPos.x+br,slPos.y+br-l);
+          ctx.stroke();
+        }
+        const sg = ctx.createRadialGradient(slPos.x, slPos.y, 0, slPos.x, slPos.y, 11);
+        sg.addColorStop(0, '#FFF5E1'); sg.addColorStop(0.35, '#FF3B5C'); sg.addColorStop(1, 'rgba(255,59,92,0)');
+        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(slPos.x, slPos.y, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#FFD166'; ctx.beginPath(); ctx.arc(slPos.x, slPos.y, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        const tag = `SLEIGH_01 · M${sleigh.speedMach.toFixed(1)}`, tw = ctx.measureText(tag).width;
+        ctx.fillStyle = 'rgba(7,11,20,0.88)'; ctx.strokeStyle = link.locked ? 'rgba(255,59,92,0.7)' : 'rgba(255,209,102,0.6)';
+        ctx.fillRect(slPos.x+12, slPos.y-6, tw+10, 14); ctx.strokeRect(slPos.x+12, slPos.y-6, tw+10, 14);
+        ctx.fillStyle = link.locked ? '#FF5E7A' : '#FFD166'; ctx.fillText(tag, slPos.x+17, slPos.y+4);
+        ctx.restore();
+      }
+
+      // CS6 CubeSat marker
+      if (satPos.z > -0.18) {
+        ctx.save(); ctx.translate(satPos.x, satPos.y);
+        ctx.rotate(Math.atan2(slPos.y-satPos.y, slPos.x-satPos.x)*0.25 - 0.35);
+        const cg = ctx.createRadialGradient(0,0,0,0,0,16); cg.addColorStop(0,'rgba(0,229,255,0.65)'); cg.addColorStop(1,'rgba(0,229,255,0)');
+        ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0,0,16,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#0A3E63'; ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = 1;
+        ctx.fillRect(-15,-3.5,10,7); ctx.strokeRect(-15,-3.5,10,7); ctx.fillRect(5,-3.5,10,7); ctx.strokeRect(5,-3.5,10,7);
+        ctx.fillStyle = '#E2E8F0'; ctx.fillRect(-4.5,-5.5,9,11); ctx.strokeRect(-4.5,-5.5,9,11);
+        ctx.fillStyle = link.locked ? '#FF3B5C' : '#00E5FF'; ctx.beginPath(); ctx.arc(0,2,1.8,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+        ctx.save(); ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        const st = `CS6 // ${cs6.altitudeKm.toFixed(0)} km`, stw = ctx.measureText(st).width;
+        ctx.fillStyle = 'rgba(7,11,20,0.88)'; ctx.strokeStyle = 'rgba(0,229,255,0.55)';
+        ctx.fillRect(satPos.x-stw-22, satPos.y-23, stw+10, 14); ctx.strokeRect(satPos.x-stw-22, satPos.y-23, stw+10, 14);
+        ctx.fillStyle = '#00E5FF'; ctx.fillText(st, satPos.x-stw-17, satPos.y-13); ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // ===== 6. Simulated CS6 Optical / Hyperspectral Viewfinder =====
+    const sensorCanvas = $('sensorCanvas');
+    const sctx = sensorCanvas.getContext('2d');
+    const TILES = Array.from({ length: 38 }, (_, i) => {
+      const s1 = Math.sin(i*78.233)*43758.5453, s2 = Math.sin(i*19.191)*43758.5453, s3 = Math.sin(i*43.117)*43758.5453;
+      return { x: s1-Math.floor(s1), y: s2-Math.floor(s2), r: 14+(s3-Math.floor(s3))*34, city: i%5===0 };
+    });
+    const CLOUDS = Array.from({ length: 16 }, (_, i) => {
+      const s1 = Math.sin(i*31.7+5)*43758.5453, s2 = Math.sin(i*91.3+2)*43758.5453, s3 = Math.sin(i*15.9+9)*43758.5453;
+      return { x: s1-Math.floor(s1), y: s2-Math.floor(s2), rx: 28+(s3-Math.floor(s3))*50, ry: 16+(s3-Math.floor(s3))*26, sp: 0.7+(s3-Math.floor(s3))*0.6 };
+    });
+
+    function drawSensor(t) {
+      const rect = sensorCanvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(100, Math.floor(rect.width)), h = Math.max(100, Math.floor(rect.height));
+      if (sensorCanvas.width !== Math.floor(w*dpr) || sensorCanvas.height !== Math.floor(h*dpr)) {
+        sensorCanvas.width = Math.floor(w*dpr); sensorCanvas.height = Math.floor(h*dpr);
+      }
+      const ctx = sctx; ctx.save(); ctx.scale(dpr, dpr);
+      const bgMap = { optical:['#061321','#0B2238'], thermal:['#0B0718','#1F1133'], swir:['#051518','#092B2E'] };
+      const [bt, bb] = bgMap[spectrum];
+      const grad = ctx.createLinearGradient(0,0,0,h); grad.addColorStop(0,bt); grad.addColorStop(1,bb);
+      ctx.fillStyle = grad; ctx.fillRect(0,0,w,h);
+
+      const sp = 22 + simState.sleigh.speedMach * 8;
+      for (const ti of TILES) {
+        const y = ((ti.y*(h+120) + t*sp*0.9) % (h+120)) - 60, x = ti.x*w;
+        if (ti.city) {
+          const g = ctx.createRadialGradient(x,y,0,x,y,ti.r*0.6);
+          g.addColorStop(0, spectrum==='thermal'?'rgba(255,160,64,0.35)':spectrum==='swir'?'rgba(0,229,255,0.25)':'rgba(255,209,102,0.32)');
+          g.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x,y,ti.r*0.6,0,Math.PI*2); ctx.fill();
+        } else {
+          ctx.fillStyle = spectrum==='thermal'?'rgba(130,50,170,0.14)':spectrum==='swir'?'rgba(0,180,170,0.12)':'rgba(20,68,104,0.22)';
+          ctx.beginPath(); ctx.ellipse(x,y,ti.r,ti.r*0.6,0.3,0,Math.PI*2); ctx.fill();
+        }
+      }
+
+      // Grid
+      ctx.strokeStyle = spectrum==='thermal'?'rgba(255,120,180,0.12)':spectrum==='swir'?'rgba(0,230,118,0.12)':'rgba(0,229,255,0.11)';
+      ctx.lineWidth = 0.8; ctx.beginPath();
+      for (let x=0; x<=w; x+=48) { ctx.moveTo(x,0); ctx.lineTo(x,h); }
+      for (let y=((t*sp)%48)-48; y<=h+48; y+=48) { ctx.moveTo(0,y); ctx.lineTo(w,y); }
+      ctx.stroke();
+
+      // Clouds (suppressed in SWIR-AI mode)
+      const alphaScale = spectrum==='swir'?0.16:spectrum==='thermal'?0.28:0.55;
+      const nClouds = Math.max(2, Math.round(CLOUDS.length * simState.sleigh.cloudCover / 100));
+      for (let i=0; i<nClouds; i++) {
+        const cl = CLOUDS[i], cy = ((cl.y*(h+140)+t*sp*cl.sp*1.25)%(h+140))-70, cx = cl.x*w;
+        const cg = ctx.createRadialGradient(cx,cy,4,cx,cy,cl.rx);
+        cg.addColorStop(0, spectrum==='swir'?`rgba(0,229,255,${0.28*alphaScale})`:`rgba(210,230,255,${0.32*alphaScale})`);
+        cg.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(cx,cy,cl.rx,cl.ry,0,0,Math.PI*2); ctx.fill();
+      }
+
+      if (simState.link.locked) {
+        const sx = w*0.5 + Math.sin(t*1.15)*18 + Math.cos(t*0.65)*10;
+        const sy = h*0.52 + Math.cos(t*0.95)*12;
+        ctx.save(); ctx.translate(sx, sy);
+        const wg = ctx.createLinearGradient(0,10,0,62);
+        wg.addColorStop(0, spectrum==='thermal'?'rgba(255,110,40,0.5)':'rgba(255,209,102,0.38)'); wg.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(-6,8); ctx.lineTo(6,8); ctx.lineTo(14,62); ctx.lineTo(-14,62); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#FF3B5C'; ctx.shadowColor = '#FF3B5C'; ctx.shadowBlur = 10;
+        ctx.beginPath(); ctx.arc(0,-28,2.6,0,Math.PI*2); ctx.fill(); ctx.shadowBlur = 0;
+        ctx.fillStyle = spectrum==='thermal'?'#FFE066':spectrum==='swir'?'#00E676':'#FFD166';
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 0.7;
+        ctx.beginPath(); ctx.moveTo(-4,-22); ctx.lineTo(-5,4); ctx.moveTo(4,-22); ctx.lineTo(5,4); ctx.stroke();
+        for (let r=0; r<4; r++) {
+          const ry = -20+r*6, sw = Math.sin(t*7+r)*0.8;
+          ctx.beginPath(); ctx.ellipse(-6+sw,ry,2.1,1.3,0,0,Math.PI*2); ctx.ellipse(6-sw,ry,2.1,1.3,0,0,Math.PI*2); ctx.fill();
+        }
+        ctx.beginPath(); ctx.ellipse(0,-25,1.8,2.3,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = spectrum==='thermal'?'#FF5E3A':'#FF3B5C';
+        ctx.fillRect(-7,2,14,15);
+        ctx.strokeStyle = '#FFD166'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(-9,1); ctx.lineTo(-9,18); ctx.moveTo(9,1); ctx.lineTo(9,18); ctx.stroke();
+        ctx.restore();
+
+        // Red AI bounding box
+        const bx = sx-28, by = sy-38, bw = 56, bh = 66, cl = 10;
+        ctx.save(); ctx.fillStyle = 'rgba(255,59,92,0.08)'; ctx.fillRect(bx,by,bw,bh);
+        ctx.strokeStyle = 'rgba(255,59,92,0.55)'; ctx.setLineDash([4,3]); ctx.strokeRect(bx,by,bw,bh); ctx.setLineDash([]);
+        ctx.strokeStyle = '#FF3B5C'; ctx.lineWidth = 2; ctx.shadowColor = '#FF3B5C'; ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.moveTo(bx,by+cl); ctx.lineTo(bx,by); ctx.lineTo(bx+cl,by);
+        ctx.moveTo(bx+bw-cl,by); ctx.lineTo(bx+bw,by); ctx.lineTo(bx+bw,by+cl);
+        ctx.moveTo(bx,by+bh-cl); ctx.lineTo(bx,by+bh); ctx.lineTo(bx+cl,by+bh);
+        ctx.moveTo(bx+bw-cl,by+bh); ctx.lineTo(bx+bw,by+bh); ctx.lineTo(bx+bw,by+bh-cl);
+        ctx.stroke(); ctx.shadowBlur = 0;
+        const lbl = `OBJ: SLEIGH_01 | CONF: ${simState.link.confidence.toFixed(1)}% | REINDEER_COUNT: 9`;
+        ctx.font = '600 9px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(lbl).width, pw = Math.min(w-16, tw+12), px = Math.max(8, Math.min(w-pw-8, sx-pw/2)), py = Math.max(24, by-19);
+        ctx.fillStyle = 'rgba(255,59,92,0.9)'; ctx.fillRect(px,py,pw,15);
+        ctx.fillStyle = '#070B14'; ctx.fillText(lbl, px+6, py+10.5, pw-12); ctx.restore();
+      } else {
+        ctx.save(); ctx.translate(w/2, h/2);
+        ctx.strokeStyle = 'rgba(255,209,102,0.35)'; ctx.beginPath(); ctx.arc(0,0,Math.min(w,h)*0.28,0,Math.PI*2); ctx.stroke();
+        ctx.rotate(t*2.2);
+        const sg = ctx.createLinearGradient(0,0,56,0); sg.addColorStop(0,'rgba(255,209,102,0.45)'); sg.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,Math.min(w,h)*0.28,-0.35,0.02); ctx.closePath(); ctx.fill(); ctx.restore();
+        ctx.font = '600 10px "JetBrains Mono", monospace'; ctx.fillStyle = '#FFD166'; ctx.textAlign = 'center';
+        ctx.fillText('TARGET OUTSIDE SWATH — STANDBY SCAN', w/2, h/2+54); ctx.textAlign = 'left';
+      }
+
+      // Crosshairs & scanline
+      ctx.strokeStyle = 'rgba(0,229,255,0.28)'; ctx.lineWidth = 0.8; ctx.beginPath();
+      ctx.moveTo(w/2-20,h/2); ctx.lineTo(w/2-6,h/2); ctx.moveTo(w/2+6,h/2); ctx.lineTo(w/2+20,h/2);
+      ctx.moveTo(w/2,h/2-20); ctx.lineTo(w/2,h/2-6); ctx.moveTo(w/2,h/2+6); ctx.lineTo(w/2,h/2+20); ctx.stroke();
+      const syLine = (t*64)%h, scg = ctx.createLinearGradient(0,syLine-12,0,syLine+2);
+      scg.addColorStop(0,'rgba(0,229,255,0)'); scg.addColorStop(1,'rgba(0,229,255,0.16)');
+      ctx.fillStyle = scg; ctx.fillRect(0, syLine-12, w, 14);
+      ctx.restore();
+    }
+
+    // ===== 7. Telemetry DOM Updater & Main Loops =====
+    function updateTelemetryUI() {
+      const { sleigh, cs6, link } = simState;
+      $('utcClock').textContent = fmtUtc();
+      $('metClock').textContent = fmtMet((Date.now() - wallStart) * 0.001);
+      $('uplinkSub').textContent = `${link.npwsSignalDbm} dBm · ${link.signalBars}/5 SNR`;
+      $('sigBars').querySelectorAll('.sig-bar').forEach((b, i) => {
+        b.className = 'sig-bar' + (i < link.signalBars ? (link.signalBars >= 4 ? ' on-green' : ' on-gold') : '');
+      });
+
+      $('lockPill').className = link.locked ? 'lock-pill' : 'lock-pill acquiring';
+      $('lockText').textContent = link.lockMode;
+      $('sectorText').textContent = (sleigh.activeWaypoint?.shortName || 'EN ROUTE').toUpperCase();
+      $('offNadirHud').textContent = `${link.offNadirDeg.toFixed(1)}°`;
+
+      $('recDot').className = link.locked ? 'c-crimson pulse' : 'c-gold';
+      $('recText').textContent = link.locked ? 'REC AI_INFER' : 'SWEEP // STANDBY';
+      $('bandReadout').textContent = `BAND: ${spectrum.toUpperCase()} · ${link.edgeLatencyMs}ms`;
+      $('chipCloud').textContent = `${sleigh.cloudCover}%`;
+      $('chipConf').textContent = link.locked ? `${link.confidence.toFixed(1)}%` : 'SCAN';
+      $('chipConf').className = link.locked ? 'chip-val c-crimson' : 'chip-val c-gold';
+      $('chipNadir').textContent = `${link.offNadirDeg.toFixed(1)}°`;
+
+      $('kpiAlt').textContent = `${sleigh.altitudeFt.toLocaleString()} ft`;
+      $('kpiAltSub').textContent = `HDG ${String(Math.round(sleigh.headingDeg)).padStart(3,'0')}° · ${sleigh.tempC}°C`;
+      $('kpiMach').textContent = `Mach ${sleigh.speedMach.toFixed(2)}`;
+      $('kpiMph').textContent = `${Math.round(sleigh.speedMach * 767).toLocaleString()} mph est.`;
+      $('kpiSatAlt').textContent = `${cs6.altitudeKm.toFixed(1)} km`;
+      $('kpiSatSub').textContent = `${cs6.velocityKms.toFixed(2)} km/s · #${cs6.orbitNumber}`;
+      $('kpiLat').textContent = `${link.edgeLatencyMs} ms`;
+      $('coordCs6').textContent = `${formatLat(cs6.lat)} / ${formatLon(cs6.lon)}`;
+      $('coordSleigh').textContent = `${formatLat(sleigh.lat)} / ${formatLon(sleigh.lon)}`;
+      $('coordRange').innerHTML = `${sleigh.distToNpwsKm.toLocaleString()} km · Next: <span class="c-gold">${esc(sleigh.to?.shortName || '')}</span>`;
+      $('bwPct').textContent = `${link.bandwidthSavingsPct.toFixed(3)}%`;
+      $('bwKb').textContent = `${link.alertKb} KB JSON`;
+    }
+
+    let lastFrame = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.1, (now - lastFrame) * 0.001);
+      lastFrame = now;
+      if (!isPaused) {
+        const sdt = dt * speed;
+        const nt = simState.simTimeSec + sdt;
+        const np = (simState.routeProgress + sdt / ROUTE_DURATION_SEC) % 1;
+        const sl = computeSleighState(np);
+        const c6 = computeCS6State(nt, simState.orbitOffsets);
+        const lk = evaluateTrackingLink(c6, sl, nt);
+        simState = { ...simState, simTimeSec: nt, routeProgress: np, sleigh: sl, cs6: c6, link: lk };
+      }
+      const t = now * 0.001;
+      drawGlobe(t);
+      drawSensor(t);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    updateTelemetryUI();
+    setInterval(() => {
+      updateTelemetryUI();
+      if (isPaused) return;
+      const now = Date.now(), s = simState;
+      if (s.sleigh.legIndex !== lastLeg) {
+        lastLeg = s.sleigh.legIndex;
+        const wp = s.sleigh.from;
+        pushLog('CS6_EDGE_AI', `Sector transition: ${wp.name} (${wp.region}). ${wp.weatherNote}`, { waypoint: wp.id, alt_ft: s.sleigh.altitudeFt, mach: s.sleigh.speedMach });
+        pushLog('NPWS_HQ', wp.npwsAction, { ack: true, waypoint: wp.id, temp_c: wp.tempC });
+        lastLogMs = now;
+      } else if (s.link.locked !== lastLock) {
+        lastLock = s.link.locked;
+        pushLog(s.link.locked ? 'TARGET_LOCK' : 'SYS_WARN',
+          s.link.locked
+            ? `Swath lock acquired over ${s.sleigh.activeWaypoint.name}. CONF: ${s.link.confidence.toFixed(1)}% | REINDEER: 9/9.`
+            : `SLEIGH_01 exited agile FOV (${s.link.sepKm.toLocaleString()} km). Maintaining polar S-band heartbeat.`,
+          { locked: s.link.locked, conf: s.link.confidence });
+        lastLogMs = now;
+      } else if (now - lastLogMs >= 3800) {
+        lastLogMs = now;
+        if (s.link.locked) {
+          if (logCounter % 2 === 0) {
+            pushLog('NPWS_HQ', `Packet ACK (${s.link.alertKb} KB). S-band SNR ${s.link.npwsSignalDbm} dBm. Latency ${s.link.edgeLatencyMs} ms onboard CS6.`, { ack: true, latency_ms: s.link.edgeLatencyMs });
+          } else {
+            pushLog('CS6_EDGE_AI', `Target locked over ${s.sleigh.activeWaypoint.region}. Speed: Mach ${s.sleigh.speedMach.toFixed(1)}. Cloud cover: ${s.sleigh.cloudCover}% (Penetrated via AI filtering).`, { obj: 'SLEIGH_01', conf: s.link.confidence, mach: s.sleigh.speedMach });
+          }
+        } else {
+          pushLog('CS6_EDGE_AI', `Nominal SSO scan over ${s.cs6.lat.toFixed(1)}°, ${s.cs6.lon.toFixed(1)}°. Standby handoff to polar relay.`, { status: 'SCAN', sep_km: s.link.sepKm });
+        }
+      }
+    }, 650);
+  })();
+  </script>
+</body>
+</html>
