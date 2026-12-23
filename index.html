@@ -292,6 +292,62 @@
     @media (max-width: 639px) {
       .hide-sm { display: none !important; }
     }
+
+    /* Bottom 2-column row: Country Trajectory Zoom + Log Terminal */
+    .bottom-grid {
+      display: grid; grid-template-columns: 1fr; gap: 12px; align-items: stretch;
+    }
+    @media (min-width: 1024px) {
+      .bottom-grid { grid-template-columns: 440px 1fr; }
+    }
+    @media (min-width: 1280px) {
+      .bottom-grid { grid-template-columns: 500px 1fr; }
+    }
+    .cz-panel { overflow: hidden; display: flex; flex-direction: column; }
+    .cz-hdr {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+      border-bottom: 1px solid rgba(0,229,255,0.16); background: rgba(7,11,20,0.65); padding: 8px 10px;
+    }
+    .cz-badge {
+      border: 1px solid rgba(255,209,102,0.38); background: rgba(255,209,102,0.12);
+      color: var(--gold); border-radius: 4px; padding: 1px 6px;
+      font-family: var(--font-mono); font-size: 9px; font-weight: 700; text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .cz-select {
+      border: 1px solid rgba(0,229,255,0.25); background: #0B1324; color: #E2E8F0;
+      border-radius: 5px; padding: 3px 6px; font-family: var(--font-mono); font-size: 9.5px;
+      cursor: pointer; outline: none; max-width: 148px;
+    }
+    .cz-select:focus { border-color: var(--cyan); }
+    .cz-wrap { position: relative; height: 174px; width: 100%; background: #040914; overflow: hidden; }
+    #countryCanvas { display: block; width: 100%; height: 100%; }
+    .cz-hdg {
+      position: absolute; top: 8px; right: 8px; pointer-events: none;
+      border: 1px solid rgba(255,255,255,0.12); background: rgba(7,11,20,0.78);
+      border-radius: 4px; padding: 2px 6px; font-family: var(--font-mono); font-size: 9px; color: #CBD5E1;
+      backdrop-filter: blur(4px);
+    }
+    .cz-foot {
+      display: flex; align-items: center; gap: 8px;
+      border-top: 1px solid rgba(255,255,255,0.06); background: rgba(7,11,20,0.75);
+      padding: 6px 12px; font-family: var(--font-mono); font-size: 9.5px; color: var(--muted);
+    }
+    .cz-bar { flex: 1; height: 6px; border-radius: 999px; background: #1E293B; overflow: hidden; min-width: 48px; }
+    .cz-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--gold), var(--crimson)); width: 50%; transition: width 0.25s ease; }
+    .term-panel { height: 100%; }
+    .term-body { flex: 1; min-height: 158px; max-height: 225px; }
+    @media (min-width: 1024px) { .term-body { max-height: 220px; } }
+
+    .cz-local {
+      position: absolute; top: 8px; left: 8px; pointer-events: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      border: 1px solid rgba(0,230,118,0.45); background: rgba(7,11,20,0.82);
+      border-radius: 4px; padding: 2px 6px; font-family: var(--font-mono); font-size: 9px; color: var(--nominal);
+      backdrop-filter: blur(4px);
+    }
+    .cz-local.polar { border-color: rgba(0,229,255,0.4); color: var(--cyan); }
+    .cz-ldot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
   </style>
 </head>
 <body>
@@ -299,7 +355,8 @@
   <header>
     <div class="header-inner">
       <div class="brand">
-        <div class="brand-icon">
+        <img src="data:image/png;base64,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" alt="Ubotica" style="height:36px;width:auto;border-radius:8px;border:1px solid rgba(0,229,255,0.3);background:rgba(255,255,255,0.95);padding:4px 8px;object-fit:contain;box-shadow:0 0 20px rgba(0,229,255,0.22);flex-shrink:0" />
+        <div class="brand-icon hide-sm">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/></svg>
           <span class="brand-dot pulse"></span>
         </div>
@@ -315,6 +372,11 @@
       <div class="header-right">
         <div class="clock-box">
           <div>
+            <div class="clock-lbl">CET</div>
+            <div id="cetClock" class="c-gold" style="font-weight:600">--:--:-- CET</div>
+          </div>
+          <div class="clock-div hide-sm"></div>
+          <div class="hide-sm">
             <div class="clock-lbl">UTC</div>
             <div id="utcClock" style="font-weight:600;color:#F8FAFC">--:--:-- UTC</div>
           </div>
@@ -371,10 +433,10 @@
 
         <div class="hud-bottom">
           <div class="legend">
-            <span class="leg-item"><span class="swatch" style="background:var(--cyan)"></span>CS6 SSO LEO (97.4°)</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--cyan)"></span><span id="constellationHud">6× CS6 (1/6 IN FOV)</span></span>
             <span class="leg-item"><span class="swatch" style="background:var(--crimson)"></span>SLEIGH_01</span>
             <span class="leg-item"><span class="swatch" style="background:var(--nominal)"></span>NPWS-HQ (90°N)</span>
-            <span class="leg-item hide-sm">Off-Nadir: <span id="offNadirHud" class="c-cyan">5.1°</span></span>
+            <span class="leg-item hide-sm">Active: <span id="activeSatHud" class="c-cyan">CS6-01</span> · Off-Nadir: <span id="offNadirHud" class="c-cyan">5.1°</span></span>
           </div>
           <div class="legend hide-sm">Drag to rotate · Scroll to zoom</div>
         </div>
@@ -436,7 +498,7 @@
               <div id="kpiMph" class="kpi-sub">2,608 mph est.</div>
             </div>
             <div class="kpi">
-              <div class="kpi-top"><span>CS6 Orbit Alt</span><span class="c-cyan">◎</span></div>
+              <div class="kpi-top"><span id="kpiSatLabel">CS6-01 Orbit Alt</span><span class="c-cyan">◎</span></div>
               <div id="kpiSatAlt" class="kpi-val c-cyan">506.4 km</div>
               <div id="kpiSatSub" class="kpi-sub">7.61 km/s · #1042</div>
             </div>
@@ -448,9 +510,10 @@
           </div>
 
           <div class="coord-box">
-            <div class="coord-row"><span class="c-muted">CS6 Lat / Lon</span><span id="coordCs6" class="c-cyan" style="font-weight:600">--</span></div>
+            <div class="coord-row"><span id="coordSatLabel" class="c-muted">CS6-01 Lat / Lon</span><span id="coordCs6" class="c-cyan" style="font-weight:600">--</span></div>
             <div class="coord-row"><span class="c-muted">Sleigh Pos</span><span id="coordSleigh" class="c-gold" style="font-weight:600">--</span></div>
-            <div class="coord-row"><span class="c-muted">NPWS Range</span><span id="coordRange">--</span></div>
+            <div class="coord-row"><span class="c-muted">City Local Time</span><span id="coordLocal">--</span></div>
+            <div class="coord-row"><span class="c-muted">Mission UTC</span><span id="coordRange">--</span></div>
           </div>
 
           <div class="bw-box">
@@ -468,8 +531,37 @@
       </aside>
     </div>
 
-    <!-- D. Bottom NPWS-HQ Log Stream & Controls -->
-    <section class="glass term-panel">
+    <!-- D. Bottom Row: Regional Country Trajectory Zoom + NPWS-HQ Log Stream -->
+    <section class="bottom-grid">
+      <div class="glass cz-panel">
+        <div class="cz-hdr">
+          <div class="card-title" style="min-width:0">
+            <span class="c-gold">⌖</span> Regional Zoom
+            <span id="czCountry" class="cz-badge">Ireland</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px">
+            <select id="czSelect" class="cz-select" aria-label="Select country waypoint"></select>
+            <div class="btn-join">
+              <button id="czZoomIn" type="button" title="Zoom in">+</button>
+              <button id="czZoomOut" type="button" title="Zoom out">−</button>
+              <button id="czReset" type="button" title="Reset auto country zoom">⟲</button>
+            </div>
+          </div>
+        </div>
+        <div class="cz-wrap">
+          <canvas id="countryCanvas"></canvas>
+          <div id="czLocal" class="cz-local"><span class="cz-ldot"></span><span id="czLocalTxt">01:11 LOCAL (UTC+0)</span><span id="czWinTag" class="hide-sm" style="color:#CBD5E1">· 00–05 OK</span></div>
+          <div class="cz-hdg"><span class="c-cyan">◈</span> <span id="czHdg">HDG 295°</span></div>
+        </div>
+        <div class="cz-foot">
+          <span id="czFrom" style="color:#CBD5E1;white-space:nowrap">London</span>
+          <div class="cz-bar"><div id="czBarFill" class="cz-fill"></div></div>
+          <span id="czTo" class="c-gold" style="font-weight:700;white-space:nowrap">Dublin</span>
+          <span id="czDist" class="hide-sm" style="color:var(--dim);white-space:nowrap">460 km</span>
+        </div>
+      </div>
+
+      <div class="glass term-panel">
       <div class="term-hdr">
         <div class="card-title">
           <span class="c-green">&gt;_</span> NPWS-HQ Telemetry Feed
@@ -481,7 +573,9 @@
             <button type="button" data-speed="1" class="active">1x</button>
             <button type="button" data-speed="10">10x</button>
             <button type="button" data-speed="50">50x</button>
+            <button type="button" data-speed="500">500x</button>
           </div>
+          <button id="btnSyncCet" class="btn btn-gold" type="button" title="Snap Santa to live CET time-of-day position">Sync CET</button>
           <button id="btnDublin" class="btn active-cyan" type="button">Dublin</button>
           <button id="btnNorthPole" class="btn btn-green" type="button">North Pole</button>
           <button id="btnNextStop" class="btn btn-gold" type="button">Next Stop</button>
@@ -492,6 +586,7 @@
       </div>
 
       <div id="termBody" class="term-body"></div>
+      </div>
     </section>
   </main>
 
@@ -499,1007 +594,2502 @@
   (() => {
     // ===== 1. Flight Route, World Geometry & Orbital Math =====
     /**
- * Santa's global delivery route waypoints.
- * Starts and ends at North Pole Weather Station HQ (NPWS-HQ, 90°N, 0°E).
- * Great-circle interpolation is used between consecutive waypoints.
- */
-const NPWS_HQ = {
-  id: 'npws-hq',
-  name: 'North Pole (NPWS-HQ)',
-  shortName: 'NPWS-HQ',
-  region: 'Arctic Circle',
-  lat: 89.2, // Slightly offset from 90° mathematically for smooth bearing vectors; displayed as 90.00°N
-  displayLat: 90.0,
-  lon: 0.0,
-  displayLon: 0.0,
-};
-
-const FLIGHT_ROUTE = [
-  {
-    id: 'north-pole-start',
-    name: 'North Pole (NPWS-HQ)',
-    shortName: 'North Pole',
-    region: 'Arctic Sector',
-    lat: 88.5,
-    lon: 0.0,
-    altitudeFt: 28000,
-    speedMach: 2.1,
-    cloudCover: 64,
-    tempC: -38,
-    weatherNote: 'Polar night clear above FL250. Runway 01-19 de-iced.',
-    npwsAction: 'Cleared for polar departure. S-band uplink handoff to CS6 nominal.',
-    highlight: true,
-    tag: 'NPWS-HQ',
-  },
-  {
-    id: 'provideniya',
-    name: 'Bering Strait',
-    shortName: 'Bering',
-    region: 'North Pacific',
-    lat: 64.4,
-    lon: -173.2,
-    altitudeFt: 36500,
-    speedMach: 4.1,
-    cloudCover: 71,
-    tempC: -29,
-    weatherNote: 'Broken stratus deck; hyperspectral cloud-masking active.',
-    npwsAction: 'Logging Aleutian jetstream shear at 142 kt.',
-  },
-  {
-    id: 'tokyo',
-    name: 'Tokyo, Japan',
-    shortName: 'Tokyo',
-    region: 'Asia-Pacific',
-    lat: 35.6762,
-    lon: 139.6503,
-    altitudeFt: 34000,
-    speedMach: 4.6,
-    cloudCover: 28,
-    tempC: 4,
-    weatherNote: 'High visibility over Kanto Plain. Minimal urban IR clutter.',
-    npwsAction: 'Packet ACK. Confirming Honshu airspace clearance.',
-  },
-  {
-    id: 'seoul',
-    name: 'Seoul, South Korea',
-    shortName: 'Seoul',
-    region: 'Asia-Pacific',
-    lat: 37.5665,
-    lon: 126.978,
-    altitudeFt: 33200,
-    speedMach: 4.4,
-    cloudCover: 34,
-    tempC: -3,
-    weatherNote: 'Dry continental outflow; thermal signature nominal.',
-    npwsAction: 'Updating East Asia delivery manifest counter.',
-  },
-  {
-    id: 'sydney',
-    name: 'Sydney, Australia',
-    shortName: 'Sydney',
-    region: 'Oceania',
-    lat: -33.8688,
-    lon: 151.2093,
-    altitudeFt: 31800,
-    speedMach: 4.9,
-    cloudCover: 22,
-    tempC: 24,
-    weatherNote: 'Warm coastal inversion layer over Tasman Sea.',
-    npwsAction: 'Switching reindeer thermal radiator trim to summer mode.',
-  },
-  {
-    id: 'auckland',
-    name: 'Auckland, New Zealand',
-    shortName: 'Auckland',
-    region: 'Oceania',
-    lat: -36.8509,
-    lon: 174.7645,
-    altitudeFt: 32500,
-    speedMach: 4.7,
-    cloudCover: 46,
-    tempC: 20,
-    weatherNote: 'Scattered marine cumulus; AI cloud filter bypassed 46% occlusion.',
-    npwsAction: 'Confirming Southern Hemisphere datum alignment.',
-  },
-  {
-    id: 'singapore',
-    name: 'Singapore',
-    shortName: 'Singapore',
-    region: 'Southeast Asia',
-    lat: 1.3521,
-    lon: 103.8198,
-    altitudeFt: 39200,
-    speedMach: 5.1,
-    cloudCover: 78,
-    tempC: 27,
-    weatherNote: 'Equatorial convective anvil clouds. Onboard cloud-segmentation engaged.',
-    npwsAction: 'High moisture index detected; routing above FL380.',
-  },
-  {
-    id: 'mumbai',
-    name: 'Mumbai, India',
-    shortName: 'Mumbai',
-    region: 'South Asia',
-    lat: 19.076,
-    lon: 72.8777,
-    altitudeFt: 36800,
-    speedMach: 4.8,
-    cloudCover: 19,
-    tempC: 26,
-    weatherNote: 'Light coastal haze over Arabian Sea; 99.1% spectral SNR.',
-    npwsAction: 'Packet ACK. Arabian Sea weather buoy sync complete.',
-  },
-  {
-    id: 'dubai',
-    name: 'Dubai, UAE',
-    shortName: 'Dubai',
-    region: 'Middle East',
-    lat: 25.2048,
-    lon: 55.2708,
-    altitudeFt: 35000,
-    speedMach: 4.5,
-    cloudCover: 8,
-    tempC: 21,
-    weatherNote: 'Clear desert skies. Optimal optical reflectance.',
-    npwsAction: 'Low-albedo sandstorm watch: NEGATIVE.',
-  },
-  {
-    id: 'cairo',
-    name: 'Cairo, Egypt',
-    shortName: 'Cairo',
-    region: 'North Africa',
-    lat: 30.0444,
-    lon: 31.2357,
-    altitudeFt: 34500,
-    speedMach: 4.3,
-    cloudCover: 14,
-    tempC: 14,
-    weatherNote: 'Clear Mediterranean approach corridor.',
-    npwsAction: 'Handing off telemetry relay buffer to Polar Pass #14.',
-  },
-  {
-    id: 'rome',
-    name: 'Rome, Italy',
-    shortName: 'Rome',
-    region: 'Europe',
-    lat: 41.9028,
-    lon: 12.4964,
-    altitudeFt: 33400,
-    speedMach: 4.1,
-    cloudCover: 39,
-    tempC: 8,
-    weatherNote: 'Light Tyrrhenian cloud bands below FL200.',
-    npwsAction: 'Europe sector density rising; edge inference throttled to 12 ms.',
-  },
-  {
-    id: 'paris',
-    name: 'Paris, France',
-    shortName: 'Paris',
-    region: 'Europe',
-    lat: 48.8566,
-    lon: 2.3522,
-    altitudeFt: 31200,
-    speedMach: 3.9,
-    cloudCover: 56,
-    tempC: 3,
-    weatherNote: 'Overcast winter stratocumulus penetrated by CS6 SWIR bands.',
-    npwsAction: 'Cross-checking Channel wind corridor with Met Éireann feed.',
-  },
-  {
-    id: 'london',
-    name: 'London, UK',
-    shortName: 'London',
-    region: 'Europe',
-    lat: 51.5072,
-    lon: -0.1276,
-    altitudeFt: 29800,
-    speedMach: 3.8,
-    cloudCover: 62,
-    tempC: 2,
-    weatherNote: 'Thames Estuary mist; bounding box locked at 98.7% confidence.',
-    npwsAction: 'Preparing Irish Sea approach telemetry burst.',
-  },
-  {
-    id: 'dublin',
-    name: 'Dublin, Ireland',
-    shortName: 'Dublin',
-    region: 'Europe // Ubotica HQ',
-    lat: 53.3498,
-    lon: -6.2603,
-    altitudeFt: 26400,
-    speedMach: 3.4,
-    cloudCover: 68,
-    tempC: 4,
-    weatherNote: 'Classic Atlantic drizzle & broken cumulus. Edge AI cloud-penetration ACTIVE.',
-    npwsAction: 'Direct flyover above Ubotica HQ (Dublin)! Priority telemetry packet logged.',
-    highlight: true,
-    tag: 'DUBLIN',
-  },
-  {
-    id: 'reykjavik',
-    name: 'Reykjavik, Iceland',
-    shortName: 'Reykjavik',
-    region: 'North Atlantic',
-    lat: 64.1466,
-    lon: -21.9426,
-    altitudeFt: 33900,
-    speedMach: 4.2,
-    cloudCover: 42,
-    tempC: -4,
-    weatherNote: 'Aurora oval disturbance detected; S-band SNR holding +14 dB.',
-    npwsAction: 'North Atlantic crossing nominal. De-icing crew placed on standby.',
-  },
-  {
-    id: 'new-york',
-    name: 'New York, USA',
-    shortName: 'New York',
-    region: 'North America',
-    lat: 40.7128,
-    lon: -74.006,
-    altitudeFt: 32800,
-    speedMach: 4.4,
-    cloudCover: 31,
-    tempC: -2,
-    weatherNote: 'Crisp winter air over Eastern Seaboard. High city-light contrast.',
-    npwsAction: 'North American corridor lock confirmed across 9/9 reindeer.',
-  },
-  {
-    id: 'toronto',
-    name: 'Toronto, Canada',
-    shortName: 'Toronto',
-    region: 'North America',
-    lat: 43.6532,
-    lon: -79.3832,
-    altitudeFt: 34200,
-    speedMach: 4.5,
-    cloudCover: 48,
-    tempC: -7,
-    weatherNote: 'Lake-effect flurries beneath flight level; optical filter clean.',
-    npwsAction: 'Great Lakes weather telemetry merged into NPWS forecast.',
-  },
-  {
-    id: 'chicago',
-    name: 'Chicago, USA',
-    shortName: 'Chicago',
-    region: 'North America',
-    lat: 41.8781,
-    lon: -87.6298,
-    altitudeFt: 35600,
-    speedMach: 4.6,
-    cloudCover: 52,
-    tempC: -9,
-    weatherNote: 'Strong westerly tail-shear at 95 kt.',
-    npwsAction: 'Fuel-free propulsion efficiency optimal (candy-cane index 100%).',
-  },
-  {
-    id: 'los-angeles',
-    name: 'Los Angeles, USA',
-    shortName: 'Los Angeles',
-    region: 'North America',
-    lat: 34.0522,
-    lon: -118.2437,
-    altitudeFt: 33600,
-    speedMach: 4.3,
-    cloudCover: 16,
-    tempC: 15,
-    weatherNote: 'Clear Pacific Basin marine layer well below sleigh deck.',
-    npwsAction: 'West Coast drop velocity trending 2.1% ahead of schedule.',
-  },
-  {
-    id: 'mexico-city',
-    name: 'Mexico City, Mexico',
-    shortName: 'Mexico City',
-    region: 'Latin America',
-    lat: 19.4326,
-    lon: -99.1332,
-    altitudeFt: 37800,
-    speedMach: 4.7,
-    cloudCover: 24,
-    tempC: 13,
-    weatherNote: 'High-altitude valley basin; pressure altitude compensated.',
-    npwsAction: 'Telemetry ACK. Logging volcanic ash check: CLEAR.',
-  },
-  {
-    id: 'sao-paulo',
-    name: 'São Paulo, Brazil',
-    shortName: 'São Paulo',
-    region: 'South America',
-    lat: -23.5505,
-    lon: -46.6333,
-    altitudeFt: 38400,
-    speedMach: 5.0,
-    cloudCover: 61,
-    tempC: 23,
-    weatherNote: 'Tropical moisture cells isolated via onboard edge CNN.',
-    npwsAction: 'Rerouting around isolated cumulonimbus cell southwest of Santos.',
-  },
-  {
-    id: 'buenos-aires',
-    name: 'Buenos Aires, Argentina',
-    shortName: 'Buenos Aires',
-    region: 'South America',
-    lat: -34.6037,
-    lon: -58.3816,
-    altitudeFt: 36200,
-    speedMach: 4.8,
-    cloudCover: 27,
-    tempC: 22,
-    weatherNote: 'Clear Río de la Plata basin. Final southern turnaround.',
-    npwsAction: 'Initiating polar return trajectory computation.',
-  },
-  {
-    id: 'north-pole-return',
-    name: 'North Pole (NPWS-HQ)',
-    shortName: 'North Pole',
-    region: 'Arctic Sector',
-    lat: 88.5,
-    lon: 0.0,
-    altitudeFt: 24000,
-    speedMach: 1.9,
-    cloudCover: 58,
-    tempC: -40,
-    weatherNote: 'Homeward polar approach. Aurora activity moderate.',
-    npwsAction: 'Rerouting runway de-icing crew. Hot cocoa bay standing by.',
-    highlight: true,
-    tag: 'NPWS-HQ',
-  },
-];
-
-const JUMP_TARGETS = {
-  dublin: { label: 'Dublin', waypointId: 'dublin' },
-  northPole: { label: 'North Pole', waypointId: 'north-pole-start' },
-  tokyo: { label: 'Tokyo', waypointId: 'tokyo' },
-  newYork: { label: 'New York', waypointId: 'new-york' },
-};
-
-/**
- * Simplified, geographically recognizable world coastline polygons ([lon, lat])
- * plus major glowing night-light city clusters for offline 3D globe rendering.
- * Zero external textures or network calls required.
- */
-
-const CONTINENTS = [
-  // North America
-  [
-    [-168, 66], [-162, 70], [-141, 70], [-126, 70], [-110, 68], [-95, 68],
-    [-82, 63], [-78, 56], [-72, 59], [-64, 60], [-56, 52], [-60, 46],
-    [-67, 45], [-70, 42], [-74, 40], [-76, 35], [-81, 30], [-81, 25],
-    [-83, 29], [-90, 29], [-97, 26], [-96, 19], [-91, 18], [-87, 21],
-    [-88, 16], [-83, 15], [-83, 10], [-78, 8], [-80, 7], [-85, 10],
-    [-92, 15], [-105, 20], [-110, 24], [-112, 31], [-117, 32], [-121, 35],
-    [-124, 40], [-125, 48], [-131, 55], [-140, 60], [-152, 60], [-162, 56],
-    [-166, 61], [-168, 66],
-  ],
-  // Greenland
-  [
-    [-52, 60], [-43, 60], [-36, 65], [-23, 70], [-18, 76], [-21, 82],
-    [-38, 83], [-56, 81], [-68, 77], [-60, 72], [-53, 66], [-52, 60],
-  ],
-  // Iceland
-  [
-    [-24, 64], [-22, 66], [-16, 66], [-13.5, 65], [-15, 63.6], [-20, 63.4], [-24, 64],
-  ],
-  // Cuba & Caribbean outline
-  [
-    [-84.5, 22], [-80, 23], [-74.5, 20.5], [-76, 19.8], [-80, 21.5], [-84.5, 22],
-  ],
-  // South America
-  [
-    [-78, 9], [-72, 11.5], [-62, 10.5], [-52, 4.5], [-49, 0], [-38, -3.5],
-    [-35, -7], [-38, -14], [-41, -22], [-48, -26], [-53, -34], [-58, -38],
-    [-64, -42], [-66, -49], [-68, -55], [-73, -53], [-75, -46], [-73, -37],
-    [-71, -28], [-71, -18], [-77, -12], [-81, -5], [-79, 2], [-78, 9],
-  ],
-  // Continental Europe
-  [
-    [-9.3, 37], [-9, 43], [-1.8, 43.4], [-4.5, 48], [1.5, 51], [4.8, 53],
-    [8.5, 54], [9, 57], [11.5, 55], [15, 54.5], [20, 55], [24, 57],
-    [28, 60], [21, 61], [20.5, 64], [25, 65.5], [20, 69], [28, 71],
-    [32, 69], [40, 67], [46, 67], [55, 69], [60, 69], [60, 55],
-    [48, 46], [41, 43], [36, 45], [28, 41], [26, 38], [23, 37],
-    [20, 40], [14, 45.5], [13.5, 42], [18, 40], [15.5, 38], [11, 43],
-    [8, 44], [3, 42.5], [0, 39], [-5.5, 36], [-9.3, 37],
-  ],
-  // Scandinavia (Norway / Sweden peninsula)
-  [
-    [5, 60], [8, 58], [11, 59], [13, 56], [16, 56.5], [18.5, 60],
-    [21, 63], [24, 66], [28, 70], [22, 70], [14, 67], [9, 63], [5, 60],
-  ],
-  // Great Britain
-  [
-    [-5.5, 50.1], [-1.2, 50.7], [1.6, 51.2], [1.4, 52.8], [-0.2, 54],
-    [-1.7, 55.8], [-2.2, 57.6], [-3.2, 58.6], [-5.2, 58.4], [-5.6, 56],
-    [-4.3, 54.6], [-3.2, 53.3], [-4.8, 52], [-4.5, 51.2], [-5.5, 50.1],
-  ],
-  // Ireland (distinctly outlined for Dublin highlight!)
-  [
-    [-10.2, 51.7], [-9.3, 53.2], [-8.8, 54.6], [-6.8, 55.2], [-5.7, 54.6],
-    [-6.1, 53.4], [-6.3, 52.3], [-8.2, 51.7], [-10.2, 51.7],
-  ],
-  // Africa
-  [
-    [-6, 35.8], [3, 36.8], [10.5, 37], [12, 33], [20, 32], [25, 31.5],
-    [32.5, 31.2], [35, 27], [38, 21], [43, 12], [51, 11.5], [48, 5],
-    [41, -1], [40, -10], [35, -20], [33, -26], [28, -33], [18.5, -34.4],
-    [15, -26], [12, -16], [12, -6], [9, 4], [2, 6], [-4, 5],
-    [-8, 5], [-13, 9], [-17.4, 14.7], [-16, 21], [-12, 27], [-8, 32], [-6, 35.8],
-  ],
-  // Madagascar
-  [
-    [44, -25], [47, -25], [49.5, -16], [49.2, -12], [46, -15], [44, -20], [44, -25],
-  ],
-  // Asia
-  [
-    [27, 41], [35, 42], [42, 41.5], [48, 46], [60, 55], [60, 69],
-    [72, 72], [85, 73], [105, 75], [125, 73], [145, 71], [165, 69],
-    [178, 66], [170, 60], [160, 56], [156, 51], [142, 54], [136, 46],
-    [131, 42], [129, 35], [126, 37], [122, 40], [119, 38], [122, 31],
-    [120, 24], [114, 22], [108, 21], [109, 12], [104, 10], [102, 13],
-    [100, 7], [103.5, 1.3], [100, 5], [98, 15], [93, 18], [89, 22],
-    [85, 19], [80, 13], [77, 8], [73, 15], [70, 22], [62, 25],
-    [56, 27], [51, 29], [48, 29], [51, 24], [59, 22], [53, 16],
-    [44, 13], [39, 21], [35, 29], [36, 36], [27, 37], [27, 41],
-  ],
-  // Japan (Honshu + Hokkaido)
-  [
-    [130.5, 31.5], [133, 33], [136, 34], [140, 35.5], [141.5, 38.5],
-    [140.8, 41.5], [144.5, 43.2], [142, 45], [140, 42.5], [139, 39],
-    [136.5, 36.5], [132, 35], [130, 33.5], [130.5, 31.5],
-  ],
-  // Taiwan / Philippines approximation
-  [
-    [120.2, 22], [121.8, 25], [121.2, 25.2], [120, 22.8], [120.2, 22],
-  ],
-  [
-    [120, 18], [123, 15], [126, 10], [125, 6.5], [122, 8], [120.5, 13], [120, 18],
-  ],
-  // Indonesia (Sumatra, Java, Borneo, Sulawesi/Papua approx)
-  [
-    [95.5, 5.5], [100, 1], [105.5, -5.8], [104, -6], [98, 0], [95.5, 5.5],
-  ],
-  [
-    [106, -6.2], [114.5, -8.5], [114, -7.8], [106.5, -5.8], [106, -6.2],
-  ],
-  [
-    [109, 1], [115, 6], [118.5, 2], [116, -3.5], [111, -3], [109, 1],
-  ],
-  [
-    [131, -2], [139, -2.5], [148, -9], [142, -9.5], [135, -5], [131, -2],
-  ],
-  // Sri Lanka
-  [
-    [80, 9.6], [81.8, 7.5], [80.6, 5.9], [79.7, 7.5], [80, 9.6],
-  ],
-  // Australia
-  [
-    [114, -22], [122, -17], [131, -12], [136, -12], [137, -15], [142, -11],
-    [146, -17], [150, -22], [153.5, -28], [151, -34], [148, -37.5], [140, -37.5],
-    [134, -33], [126, -32], [116, -35], [113.5, -28], [114, -22],
-  ],
-  // New Zealand (South + North)
-  [
-    [167, -46], [170, -45.5], [173, -41.5], [171, -41.8], [167, -45], [167, -46],
-  ],
-  [
-    [173, -35], [175, -36.5], [178, -38], [175.5, -41.2], [174, -40], [173, -35],
-  ],
-  // Antarctica
-  [
-    [-180, -72], [-150, -74], [-120, -73], [-90, -72], [-60, -65], [-30, -72],
-    [0, -70], [30, -69], [60, -68], [90, -67], [120, -67], [150, -68],
-    [180, -72], [180, -89], [-180, -89], [-180, -72],
-  ],
-];
-
-/**
- * Glowing night-side city light clusters: [lon, lat, intensity (0..1), label?]
- */
-const CITY_LIGHTS = [
-  // Europe (dense!)
-  [-6.26, 53.35, 1.0, 'DUBLIN'],
-  [-8.47, 51.9, 0.55],
-  [-9.05, 53.27, 0.45],
-  [-0.13, 51.51, 1.0, 'LONDON'],
-  [-2.24, 53.48, 0.72],
-  [-3.19, 55.95, 0.62],
-  [-4.25, 55.86, 0.58],
-  [2.35, 48.86, 0.96],
-  [4.83, 45.76, 0.65],
-  [5.37, 43.3, 0.58],
-  [4.9, 52.37, 0.85],
-  [4.35, 50.85, 0.78],
-  [13.4, 52.52, 0.86],
-  [8.68, 50.11, 0.78],
-  [11.58, 48.14, 0.72],
-  [9.19, 45.46, 0.82],
-  [12.5, 41.9, 0.88],
-  [14.27, 40.85, 0.66],
-  [-3.7, 40.42, 0.85],
-  [2.17, 41.39, 0.76],
-  [-9.14, 38.72, 0.68],
-  [16.37, 48.21, 0.68],
-  [14.44, 50.08, 0.65],
-  [21.01, 52.23, 0.7],
-  [18.07, 59.33, 0.68],
-  [12.57, 55.68, 0.7],
-  [10.75, 59.91, 0.58],
-  [24.94, 60.17, 0.58],
-  [23.73, 37.98, 0.66],
-  [28.98, 41.01, 0.88],
-  [37.62, 55.75, 0.95],
-  [30.34, 59.93, 0.72],
-  [30.52, 50.45, 0.64],
-  [-21.94, 64.15, 0.52],
-
-  // North America
-  [-74.01, 40.71, 1.0],
-  [-71.06, 42.36, 0.82],
-  [-75.17, 39.95, 0.8],
-  [-77.04, 38.91, 0.78],
-  [-84.39, 33.75, 0.76],
-  [-80.19, 25.76, 0.84],
-  [-79.38, 43.65, 0.88],
-  [-73.57, 45.5, 0.72],
-  [-87.63, 41.88, 0.9],
-  [-83.05, 42.33, 0.7],
-  [-90.07, 29.95, 0.65],
-  [-95.37, 29.76, 0.82],
-  [-96.8, 32.78, 0.84],
-  [-104.99, 39.74, 0.72],
-  [-112.07, 33.45, 0.76],
-  [-115.14, 36.17, 0.78],
-  [-118.24, 34.05, 0.98],
-  [-117.16, 32.72, 0.72],
-  [-122.42, 37.77, 0.85],
-  [-122.33, 47.61, 0.76],
-  [-123.12, 49.28, 0.68],
-  [-149.9, 61.22, 0.45],
-  [-99.13, 19.43, 0.94],
-  [-103.35, 20.66, 0.64],
-  [-82.37, 23.11, 0.56],
-  [-66.11, 18.47, 0.52],
-
-  // South America
-  [-74.07, 4.71, 0.7],
-  [-77.04, -12.05, 0.72],
-  [-70.67, -33.45, 0.76],
-  [-58.38, -34.6, 0.88],
-  [-46.63, -23.55, 0.96],
-  [-43.17, -22.91, 0.84],
-  [-38.5, -12.97, 0.62],
-  [-34.88, -8.05, 0.6],
-  [-48.55, -27.59, 0.54],
-  [-66.9, 10.48, 0.62],
-
-  // Africa & Middle East
-  [31.24, 30.04, 0.94],
-  [29.92, 31.2, 0.68],
-  [3.06, 36.75, 0.62],
-  [-7.59, 33.57, 0.66],
-  [3.38, 6.52, 0.82],
-  [36.82, -1.29, 0.66],
-  [39.27, -6.79, 0.52],
-  [28.05, -26.2, 0.78],
-  [18.42, -33.92, 0.66],
-  [35.21, 31.77, 0.74],
-  [46.72, 24.71, 0.8],
-  [55.27, 25.2, 0.92],
-  [51.39, 35.69, 0.82],
-  [44.37, 33.31, 0.7],
-  [32.86, 39.93, 0.65],
-
-  // Asia
-  [72.88, 19.08, 0.96],
-  [77.21, 28.61, 0.96],
-  [77.59, 12.97, 0.82],
-  [88.36, 22.57, 0.84],
-  [80.27, 13.08, 0.76],
-  [72.83, 21.17, 0.64],
-  [67.0, 24.86, 0.78],
-  [74.36, 31.52, 0.74],
-  [100.5, 13.76, 0.84],
-  [106.63, 10.82, 0.72],
-  [103.82, 1.35, 0.92],
-  [101.69, 3.14, 0.7],
-  [106.85, -6.21, 0.84],
-  [120.98, 14.6, 0.78],
-  [114.17, 22.32, 0.94],
-  [113.26, 23.13, 0.88],
-  [121.47, 31.23, 0.98],
-  [116.41, 39.9, 0.96],
-  [117.2, 39.13, 0.74],
-  [120.16, 30.27, 0.76],
-  [104.07, 30.57, 0.76],
-  [106.55, 29.56, 0.72],
-  [114.3, 30.59, 0.74],
-  [121.56, 25.03, 0.84],
-  [126.98, 37.57, 0.94],
-  [129.08, 35.18, 0.72],
-  [139.65, 35.68, 1.0],
-  [135.5, 34.69, 0.86],
-  [136.91, 35.18, 0.74],
-  [130.4, 33.59, 0.66],
-  [141.35, 43.06, 0.6],
-  [82.93, 55.0, 0.56],
-  [104.3, 52.29, 0.45],
-  [131.89, 43.12, 0.52],
-
-  // Oceania
-  [151.21, -33.87, 0.9],
-  [144.96, -37.81, 0.78],
-  [153.03, -27.47, 0.68],
-  [115.86, -31.95, 0.64],
-  [138.6, -34.93, 0.58],
-  [174.76, -36.85, 0.72],
-  [174.78, -41.29, 0.52],
-];
-
-const DEG_TO_RAD = Math.PI / 180;
-const RAD_TO_DEG = 180 / Math.PI;
-const EARTH_RADIUS_KM = 6371;
-
-/**
- * Convert geographic latitude / longitude (degrees) to right-handed 3D unit sphere coordinates.
- * +Y = North Pole (90°N)
- * +X = Equator, Prime Meridian (0°N, 0°E)
- * +Z = Equator, 90°W (so viewed from +X looking toward origin, East is right)
- */
-function latLonToVec3(latDeg, lonDeg, radius = 1) {
-  const lat = latDeg * DEG_TO_RAD;
-  const lon = lonDeg * DEG_TO_RAD;
-  const cosLat = Math.cos(lat);
-  return {
-    x: radius * cosLat * Math.cos(lon),
-    y: radius * Math.sin(lat),
-    z: -radius * cosLat * Math.sin(lon),
-  };
-}
-
-function vec3ToLatLon(v) {
-  const len = Math.hypot(v.x, v.y, v.z) || 1;
-  const nx = v.x / len;
-  const ny = Math.max(-1, Math.min(1, v.y / len));
-  const nz = v.z / len;
-  const lat = Math.asin(ny) * RAD_TO_DEG;
-  const lon = Math.atan2(-nz, nx) * RAD_TO_DEG;
-  return { lat, lon };
-}
-
-function normalizeLon(lon) {
-  let l = lon;
-  while (l > 180) l -= 360;
-  while (l < -180) l += 360;
-  return l;
-}
-
-function greatCircleDistanceRad(a, b) {
-  const va = latLonToVec3(a.lat, a.lon, 1);
-  const vb = latLonToVec3(b.lat, b.lon, 1);
-  const dot = Math.max(-1, Math.min(1, va.x * vb.x + va.y * vb.y + va.z * vb.z));
-  return Math.acos(dot);
-}
-
-function greatCircleDistanceDeg(a, b) {
-  return greatCircleDistanceRad(a, b) * RAD_TO_DEG;
-}
-
-function greatCircleDistanceKm(a, b) {
-  return greatCircleDistanceRad(a, b) * EARTH_RADIUS_KM;
-}
-
-/**
- * True spherical linear interpolation between two lat/lon points.
- */
-function slerpLatLon(a, b, t) {
-  const va = latLonToVec3(a.lat, a.lon, 1);
-  const vb = latLonToVec3(b.lat, b.lon, 1);
-  const dot = Math.max(-1, Math.min(1, va.x * vb.x + va.y * vb.y + va.z * vb.z));
-  const omega = Math.acos(dot);
-
-  if (omega < 1e-5) {
-    return {
-      lat: a.lat + (b.lat - a.lat) * t,
-      lon: a.lon + (b.lon - a.lon) * t,
+     * Santa's global delivery route ordered strictly by December timezone (UTC+14 -> UTC-9)
+     * so every city is visited inside the local 00:00-05:00 overnight delivery window.
+     * First stop: Christmas Island (Kiritimati, UTC+14) at Dec 24, 10:09 UTC (00:09 local).
+     */
+    const MISSION_START_UTC_HOUR = 10.0;
+    
+    const NPWS_HQ = {
+      id: 'npws-hq',
+      name: 'North Pole (NPWS-HQ)',
+      shortName: 'NPWS-HQ',
+      region: 'Arctic Circle',
+      lat: 89.2, // Slightly offset from 90° mathematically for smooth bearing vectors; displayed as 90.00°N
+      displayLat: 90.0,
+      lon: 0.0,
+      displayLon: 0.0,
     };
-  }
-
-  const sinOmega = Math.sin(omega);
-  const wa = Math.sin((1 - t) * omega) / sinOmega;
-  const wb = Math.sin(t * omega) / sinOmega;
-
-  return vec3ToLatLon({
-    x: wa * va.x + wb * vb.x,
-    y: wa * va.y + wb * vb.y,
-    z: wa * va.z + wb * vb.z,
-  });
-}
-
-function computeBearingDeg(from, to) {
-  const φ1 = from.lat * DEG_TO_RAD;
-  const φ2 = to.lat * DEG_TO_RAD;
-  const Δλ = (to.lon - from.lon) * DEG_TO_RAD;
-  const y = Math.sin(Δλ) * Math.cos(φ2);
-  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
-  return (Math.atan2(y, x) * RAD_TO_DEG + 360) % 360;
-}
-
-function formatLat(lat) {
-  const clamped = Math.max(-90, Math.min(90, lat));
-  const dir = clamped >= 0 ? 'N' : 'S';
-  return `${Math.abs(clamped).toFixed(2)}°${dir}`;
-}
-
-function formatLon(lon) {
-  const n = normalizeLon(lon);
-  const dir = n >= 0 ? 'E' : 'W';
-  return `${Math.abs(n).toFixed(2)}°${dir}`;
-}
-
-function lerp(a, b, t) {
-  return a + (b - a) * t;
-}
-
-// Precompute cumulative great-circle distances along Santa's route for constant-feeling motion
-const legLengths = [];
-let totalRouteRad = 0;
-for (let i = 0; i < FLIGHT_ROUTE.length - 1; i++) {
-  const d = Math.max(0.05, greatCircleDistanceRad(FLIGHT_ROUTE[i], FLIGHT_ROUTE[i + 1]));
-  legLengths.push(d);
-  totalRouteRad += d;
-}
-
-function getWaypointProgress(waypointId) {
-  let dist = 0;
-  for (let i = 0; i < FLIGHT_ROUTE.length; i++) {
-    if (FLIGHT_ROUTE[i].id === waypointId) {
-      return dist / totalRouteRad;
-    }
-    if (i < legLengths.length) dist += legLengths[i];
-  }
-  return 0;
-}
-
-/**
- * Compute Santa's sleigh position and telemetry from normalized route progress [0, 1).
- */
-function computeSleighState(rawProgress) {
-  const progress = ((rawProgress % 1) + 1) % 1;
-  const targetDist = progress * totalRouteRad;
-
-  let acc = 0;
-  let legIndex = 0;
-  for (let i = 0; i < legLengths.length; i++) {
-    if (targetDist <= acc + legLengths[i] || i === legLengths.length - 1) {
-      legIndex = i;
-      break;
-    }
-    acc += legLengths[i];
-  }
-
-  const from = FLIGHT_ROUTE[legIndex];
-  const to = FLIGHT_ROUTE[legIndex + 1];
-  const legT = Math.max(0, Math.min(1, (targetDist - acc) / legLengths[legIndex]));
-
-  const pos = slerpLatLon(from, to, legT);
-  const nextLook = slerpLatLon(from, to, Math.min(1, legT + 0.04));
-  const headingDeg = computeBearingDeg(pos, nextLook);
-
-  // Subtle realistic oscillation so telemetry always feels alive
-  const altitudeFt = Math.round(
-    lerp(from.altitudeFt, to.altitudeFt, legT) + Math.sin(progress * Math.PI * 46) * 420
-  );
-  const speedMach = Number(
-    (lerp(from.speedMach, to.speedMach, legT) + Math.cos(progress * Math.PI * 38) * 0.14).toFixed(2)
-  );
-  const cloudCover = Math.round(
-    Math.max(4, Math.min(96, lerp(from.cloudCover, to.cloudCover, legT)))
-  );
-  const tempC = Math.round(lerp(from.tempC, to.tempC, legT));
-
-  // Build glowing recent trail (~16% of route behind Santa)
-  const trail = [];
-  const trailSamples = 56;
-  const trailSpan = 0.16;
-  for (let i = trailSamples; i >= 0; i--) {
-    const tp = progress - (i / trailSamples) * trailSpan;
-    if (tp < 0) continue;
-    const td = tp * totalRouteRad;
-    let a = 0;
-    let idx = 0;
-    for (let j = 0; j < legLengths.length; j++) {
-      if (td <= a + legLengths[j] || j === legLengths.length - 1) {
-        idx = j;
-        break;
+    
+    const FLIGHT_ROUTE = [
+      // Arctic Departure
+      {
+        id: 'north-pole-start',
+        name: 'North Pole (NPWS-HQ)',
+        shortName: 'North Pole',
+        country: 'Arctic / NPWS-HQ',
+        region: 'Arctic Sector',
+        zoomSpanDeg: 38,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 0.0,
+        localVisitTime: '10:00',
+        lat: 88.5,
+        lon: 0.0,
+        altitudeFt: 28000,
+        speedMach: 2.1,
+        cloudCover: 64,
+        tempC: -38,
+        weatherNote: 'Polar night clear above FL250. Runway 01-19 de-iced.',
+        npwsAction: 'Cleared for polar departure. S-band uplink handoff to CS6 nominal.',
+        highlight: true,
+        tag: 'NPWS-HQ',
+      },
+      // UTC+14 · Christmas Island / Kiritimati (First Stop)
+      {
+        id: 'christmas-island',
+        name: 'Christmas Island (Kiritimati)',
+        shortName: 'Christmas Island',
+        country: 'Kiribati (Christmas Island)',
+        region: 'Central Pacific',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 14,
+        tzLabel: 'UTC+14',
+        targetUtcHr: 0.33,
+        localVisitTime: '00:20',
+        lat: 1.8721,
+        lon: -157.363,
+        altitudeFt: 33500,
+        speedMach: 4.5,
+        cloudCover: 26,
+        tempC: 27,
+        weatherNote: 'Equatorial Pacific trade winds; clear coral atoll radar return.',
+        npwsAction: 'First delivery stop complete! Christmas Island (UTC+14) cleared at 00:09 local.',
+        highlight: true,
+        tag: 'FIRST STOP',
+      },
+      // UTC+13 · New Zealand (NZDT)
+      {
+        id: 'auckland',
+        name: 'Auckland, New Zealand',
+        shortName: 'Auckland',
+        country: 'New Zealand',
+        region: 'Oceania',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 13,
+        tzLabel: 'UTC+13',
+        targetUtcHr: 1.15,
+        localVisitTime: '00:09',
+        lat: -36.8509,
+        lon: 174.7645,
+        altitudeFt: 32500,
+        speedMach: 4.4,
+        cloudCover: 46,
+        tempC: 20,
+        weatherNote: 'Scattered marine cumulus; AI cloud filter bypassed 46% occlusion.',
+        npwsAction: 'Confirming Southern Hemisphere datum alignment.',
+      },
+      {
+        id: 'wellington',
+        name: 'Wellington, New Zealand',
+        shortName: 'Wellington',
+        country: 'New Zealand',
+        region: 'Oceania',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 13,
+        tzLabel: 'UTC+13',
+        targetUtcHr: 1.325,
+        localVisitTime: '00:19',
+        lat: -41.2865,
+        lon: 174.7762,
+        altitudeFt: 29800,
+        speedMach: 3.7,
+        cloudCover: 52,
+        tempC: 16,
+        weatherNote: 'Gusty Cook Strait crosswind compensated.',
+        npwsAction: 'North Island handover nominal.',
+      },
+      {
+        id: 'christchurch',
+        name: 'Christchurch, New Zealand',
+        shortName: 'Christchurch',
+        country: 'New Zealand',
+        region: 'Oceania',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 13,
+        tzLabel: 'UTC+13',
+        targetUtcHr: 1.5,
+        localVisitTime: '00:30',
+        lat: -43.5321,
+        lon: 172.6362,
+        altitudeFt: 31900,
+        speedMach: 4.3,
+        cloudCover: 41,
+        tempC: 17,
+        weatherNote: 'Southern Alps lee-wave cloud deck segmented.',
+        npwsAction: 'Entering New Zealand tour (1/3).',
+      },
+      // UTC+12 · Russian Far East / Bering
+      {
+        id: 'provideniya',
+        name: 'Bering Strait',
+        shortName: 'Bering',
+        country: 'Russia / Alaska',
+        region: 'North Pacific',
+        zoomSpanDeg: 28,
+        tzOffsetHrs: 12,
+        tzLabel: 'UTC+12',
+        targetUtcHr: 2.33,
+        localVisitTime: '00:20',
+        lat: 64.4,
+        lon: -173.2,
+        altitudeFt: 36500,
+        speedMach: 4.1,
+        cloudCover: 71,
+        tempC: -29,
+        weatherNote: 'Broken stratus deck; hyperspectral cloud-masking active.',
+        npwsAction: 'Logging Aleutian jetstream shear at 142 kt.',
+      },
+      // UTC+11 · Eastern Australia (AEDT)
+      {
+        id: 'sydney',
+        name: 'Sydney, Australia',
+        shortName: 'Sydney',
+        country: 'Australia',
+        region: 'Oceania',
+        zoomSpanDeg: 30,
+        tzOffsetHrs: 11,
+        tzLabel: 'UTC+11',
+        targetUtcHr: 3.15,
+        localVisitTime: '00:09',
+        lat: -33.8688,
+        lon: 151.2093,
+        altitudeFt: 31800,
+        speedMach: 4.2,
+        cloudCover: 22,
+        tempC: 24,
+        weatherNote: 'Warm coastal inversion layer over Tasman Sea.',
+        npwsAction: 'Switching reindeer thermal radiator trim to summer mode.',
+      },
+      {
+        id: 'canberra',
+        name: 'Canberra, Australia',
+        shortName: 'Canberra',
+        country: 'Australia',
+        region: 'Oceania',
+        zoomSpanDeg: 30,
+        tzOffsetHrs: 11,
+        tzLabel: 'UTC+11',
+        targetUtcHr: 3.325,
+        localVisitTime: '00:19',
+        lat: -35.2809,
+        lon: 149.13,
+        altitudeFt: 29400,
+        speedMach: 3.6,
+        cloudCover: 18,
+        tempC: 21,
+        weatherNote: 'Clear tablelands skies.',
+        npwsAction: 'Capital Territory drop logged.',
+      },
+      {
+        id: 'melbourne',
+        name: 'Melbourne, Australia',
+        shortName: 'Melbourne',
+        country: 'Australia',
+        region: 'Oceania',
+        zoomSpanDeg: 30,
+        tzOffsetHrs: 11,
+        tzLabel: 'UTC+11',
+        targetUtcHr: 3.5,
+        localVisitTime: '00:30',
+        lat: -37.8136,
+        lon: 144.9631,
+        altitudeFt: 31200,
+        speedMach: 3.9,
+        cloudCover: 38,
+        tempC: 19,
+        weatherNote: 'Southerly Port Phillip Bay breeze.',
+        npwsAction: 'Victoria metro delivery sector complete.',
+      },
+      // UTC+10:30 · South Australia (ACDT)
+      {
+        id: 'adelaide',
+        name: 'Adelaide, Australia',
+        shortName: 'Adelaide',
+        country: 'Australia',
+        region: 'Oceania',
+        zoomSpanDeg: 30,
+        tzOffsetHrs: 10.5,
+        tzLabel: 'UTC+10:30',
+        targetUtcHr: 3.83,
+        localVisitTime: '00:20',
+        lat: -34.9285,
+        lon: 138.6007,
+        altitudeFt: 32400,
+        speedMach: 4.3,
+        cloudCover: 14,
+        tempC: 23,
+        weatherNote: 'Clear Gulf St Vincent approach.',
+        npwsAction: 'Preparing Nullarbor transcontinental leg.',
+      },
+      // UTC+10 · Queensland (AEST)
+      {
+        id: 'brisbane',
+        name: 'Brisbane, Australia',
+        shortName: 'Brisbane',
+        country: 'Australia',
+        region: 'Oceania',
+        zoomSpanDeg: 30,
+        tzOffsetHrs: 10,
+        tzLabel: 'UTC+10',
+        targetUtcHr: 4.33,
+        localVisitTime: '00:20',
+        lat: -27.4698,
+        lon: 153.0251,
+        altitudeFt: 32600,
+        speedMach: 4.4,
+        cloudCover: 32,
+        tempC: 25,
+        weatherNote: 'Subtropical coastal breezes along Moreton Bay.',
+        npwsAction: 'Entering Australia domestic tour (1/6).',
+      },
+      // UTC+9 · Japan & South Korea (JST/KST)
+      {
+        id: 'sapporo',
+        name: 'Sapporo, Japan',
+        shortName: 'Sapporo',
+        country: 'Japan',
+        region: 'Asia-Pacific',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 9,
+        tzLabel: 'UTC+9',
+        targetUtcHr: 5.15,
+        localVisitTime: '00:09',
+        lat: 43.0618,
+        lon: 141.3545,
+        altitudeFt: 31500,
+        speedMach: 3.7,
+        cloudCover: 58,
+        tempC: -5,
+        weatherNote: 'Hokkaido snow squalls penetrated via SWIR bands.',
+        npwsAction: 'Entering Japan domestic tour (1/5).',
+      },
+      {
+        id: 'tokyo',
+        name: 'Tokyo, Japan',
+        shortName: 'Tokyo',
+        country: 'Japan',
+        region: 'Asia-Pacific',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 9,
+        tzLabel: 'UTC+9',
+        targetUtcHr: 5.26,
+        localVisitTime: '00:16',
+        lat: 35.6762,
+        lon: 139.6503,
+        altitudeFt: 34000,
+        speedMach: 4.2,
+        cloudCover: 28,
+        tempC: 4,
+        weatherNote: 'High visibility over Kanto Plain. Minimal urban IR clutter.',
+        npwsAction: 'Packet ACK. Confirming Honshu airspace clearance.',
+      },
+      {
+        id: 'nagoya',
+        name: 'Nagoya, Japan',
+        shortName: 'Nagoya',
+        country: 'Japan',
+        region: 'Asia-Pacific',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 9,
+        tzLabel: 'UTC+9',
+        targetUtcHr: 5.37,
+        localVisitTime: '00:22',
+        lat: 35.1815,
+        lon: 136.9066,
+        altitudeFt: 30200,
+        speedMach: 3.5,
+        cloudCover: 24,
+        tempC: 5,
+        weatherNote: 'Clear Chūbu corridor along Pacific coast.',
+        npwsAction: 'Updating central Honshu drop tally.',
+      },
+      {
+        id: 'osaka',
+        name: 'Osaka, Japan',
+        shortName: 'Osaka',
+        country: 'Japan',
+        region: 'Asia-Pacific',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 9,
+        tzLabel: 'UTC+9',
+        targetUtcHr: 5.48,
+        localVisitTime: '00:29',
+        lat: 34.6937,
+        lon: 135.5023,
+        altitudeFt: 29800,
+        speedMach: 3.4,
+        cloudCover: 31,
+        tempC: 6,
+        weatherNote: 'Light harbor mist over Osaka Bay.',
+        npwsAction: 'Kansai cluster confirmed nominal.',
+      },
+      {
+        id: 'fukuoka',
+        name: 'Fukuoka, Japan',
+        shortName: 'Fukuoka',
+        country: 'Japan',
+        region: 'Asia-Pacific',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 9,
+        tzLabel: 'UTC+9',
+        targetUtcHr: 5.59,
+        localVisitTime: '00:35',
+        lat: 33.5902,
+        lon: 130.4017,
+        altitudeFt: 31400,
+        speedMach: 3.8,
+        cloudCover: 36,
+        tempC: 8,
+        weatherNote: 'Kyushu crossing clear; inbound Korea Strait.',
+        npwsAction: 'Exiting Japan domestic tour (5/5).',
+      },
+      {
+        id: 'busan',
+        name: 'Busan, South Korea',
+        shortName: 'Busan',
+        country: 'South Korea',
+        region: 'Asia-Pacific',
+        zoomSpanDeg: 14,
+        tzOffsetHrs: 9,
+        tzLabel: 'UTC+9',
+        targetUtcHr: 5.7,
+        localVisitTime: '00:42',
+        lat: 35.1796,
+        lon: 129.0756,
+        altitudeFt: 29500,
+        speedMach: 3.4,
+        cloudCover: 29,
+        tempC: 3,
+        weatherNote: 'Crisp maritime breeze over Busan harbor.',
+        npwsAction: 'Entering South Korea tour (1/2).',
+      },
+      {
+        id: 'seoul',
+        name: 'Seoul, South Korea',
+        shortName: 'Seoul',
+        country: 'South Korea',
+        region: 'Asia-Pacific',
+        zoomSpanDeg: 14,
+        tzOffsetHrs: 9,
+        tzLabel: 'UTC+9',
+        targetUtcHr: 5.81,
+        localVisitTime: '00:49',
+        lat: 37.5665,
+        lon: 126.978,
+        altitudeFt: 33200,
+        speedMach: 4.1,
+        cloudCover: 34,
+        tempC: -3,
+        weatherNote: 'Dry continental outflow; thermal signature nominal.',
+        npwsAction: 'Updating East Asia delivery manifest counter.',
+      },
+      // UTC+8 · Western Australia, Singapore, Malaysia
+      {
+        id: 'perth',
+        name: 'Perth, Australia',
+        shortName: 'Perth',
+        country: 'Australia',
+        region: 'Oceania',
+        zoomSpanDeg: 30,
+        tzOffsetHrs: 8,
+        tzLabel: 'UTC+8',
+        targetUtcHr: 6.15,
+        localVisitTime: '00:09',
+        lat: -31.9505,
+        lon: 115.8605,
+        altitudeFt: 34800,
+        speedMach: 4.8,
+        cloudCover: 11,
+        tempC: 26,
+        weatherNote: 'Indian Ocean high-pressure ridge. Zero turbulence.',
+        npwsAction: 'Exiting Australia domestic tour (6/6).',
+      },
+      {
+        id: 'singapore',
+        name: 'Singapore',
+        shortName: 'Singapore',
+        country: 'Southeast Asia',
+        region: 'Southeast Asia',
+        zoomSpanDeg: 22,
+        tzOffsetHrs: 8,
+        tzLabel: 'UTC+8',
+        targetUtcHr: 6.325,
+        localVisitTime: '00:19',
+        lat: 1.3521,
+        lon: 103.8198,
+        altitudeFt: 39200,
+        speedMach: 4.8,
+        cloudCover: 78,
+        tempC: 27,
+        weatherNote: 'Equatorial convective anvil clouds. Onboard cloud-segmentation engaged.',
+        npwsAction: 'High moisture index detected; routing above FL380.',
+      },
+      {
+        id: 'kuala-lumpur',
+        name: 'Kuala Lumpur, Malaysia',
+        shortName: 'Kuala Lumpur',
+        country: 'Southeast Asia',
+        region: 'Southeast Asia',
+        zoomSpanDeg: 22,
+        tzOffsetHrs: 8,
+        tzLabel: 'UTC+8',
+        targetUtcHr: 6.5,
+        localVisitTime: '00:30',
+        lat: 3.139,
+        lon: 101.6869,
+        altitudeFt: 36400,
+        speedMach: 4.2,
+        cloudCover: 66,
+        tempC: 27,
+        weatherNote: 'Strait of Malacca humidity elevated; IR contrast nominal.',
+        npwsAction: 'Malay Peninsula delivery track on schedule.',
+      },
+      // UTC+7 · Indonesia & Thailand (WIB/ICT)
+      {
+        id: 'jakarta',
+        name: 'Jakarta, Indonesia',
+        shortName: 'Jakarta',
+        country: 'Southeast Asia',
+        region: 'Southeast Asia',
+        zoomSpanDeg: 24,
+        tzOffsetHrs: 7,
+        tzLabel: 'UTC+7',
+        targetUtcHr: 7.15,
+        localVisitTime: '00:09',
+        lat: -6.2088,
+        lon: 106.8456,
+        altitudeFt: 37800,
+        speedMach: 4.9,
+        cloudCover: 74,
+        tempC: 28,
+        weatherNote: 'Tropical monsoon cells masked via onboard CNN.',
+        npwsAction: 'Java Sea sector active.',
+      },
+      {
+        id: 'bangkok',
+        name: 'Bangkok, Thailand',
+        shortName: 'Bangkok',
+        country: 'Southeast Asia',
+        region: 'Southeast Asia',
+        zoomSpanDeg: 24,
+        tzOffsetHrs: 7,
+        tzLabel: 'UTC+7',
+        targetUtcHr: 7.5,
+        localVisitTime: '00:30',
+        lat: 13.7563,
+        lon: 100.5018,
+        altitudeFt: 35600,
+        speedMach: 4.5,
+        cloudCover: 42,
+        tempC: 28,
+        weatherNote: 'Light Gulf of Thailand haze.',
+        npwsAction: 'Outbound across Bay of Bengal toward India.',
+      },
+      // UTC+5:30 · India (IST)
+      {
+        id: 'kolkata',
+        name: 'Kolkata, India',
+        shortName: 'Kolkata',
+        country: 'India',
+        region: 'South Asia',
+        zoomSpanDeg: 28,
+        tzOffsetHrs: 5.5,
+        tzLabel: 'UTC+5:30',
+        targetUtcHr: 8.65,
+        localVisitTime: '00:09',
+        lat: 22.5726,
+        lon: 88.3639,
+        altitudeFt: 35800,
+        speedMach: 4.6,
+        cloudCover: 24,
+        tempC: 22,
+        weatherNote: 'Light Ganges Delta mist.',
+        npwsAction: 'Entering India domestic tour (1/5).',
+      },
+      {
+        id: 'chennai',
+        name: 'Chennai, India',
+        shortName: 'Chennai',
+        country: 'India',
+        region: 'South Asia',
+        zoomSpanDeg: 28,
+        tzOffsetHrs: 5.5,
+        tzLabel: 'UTC+5:30',
+        targetUtcHr: 8.76,
+        localVisitTime: '00:16',
+        lat: 13.0827,
+        lon: 80.2707,
+        altitudeFt: 34400,
+        speedMach: 4.3,
+        cloudCover: 29,
+        tempC: 26,
+        weatherNote: 'Coromandel coastal breeze nominal.',
+        npwsAction: 'Tamil Nadu sector verified.',
+      },
+      {
+        id: 'bengaluru',
+        name: 'Bengaluru, India',
+        shortName: 'Bengaluru',
+        country: 'India',
+        region: 'South Asia',
+        zoomSpanDeg: 28,
+        tzOffsetHrs: 5.5,
+        tzLabel: 'UTC+5:30',
+        targetUtcHr: 8.87,
+        localVisitTime: '00:22',
+        lat: 12.9716,
+        lon: 77.5946,
+        altitudeFt: 32800,
+        speedMach: 3.9,
+        cloudCover: 18,
+        tempC: 22,
+        weatherNote: 'Clear Deccan Plateau visibility.',
+        npwsAction: 'Southern tech hub telemetry burst logged.',
+      },
+      {
+        id: 'mumbai',
+        name: 'Mumbai, India',
+        shortName: 'Mumbai',
+        country: 'India',
+        region: 'South Asia',
+        zoomSpanDeg: 28,
+        tzOffsetHrs: 5.5,
+        tzLabel: 'UTC+5:30',
+        targetUtcHr: 8.98,
+        localVisitTime: '00:29',
+        lat: 19.076,
+        lon: 72.8777,
+        altitudeFt: 36800,
+        speedMach: 4.5,
+        cloudCover: 19,
+        tempC: 26,
+        weatherNote: 'Light coastal haze over Arabian Sea; 99.1% spectral SNR.',
+        npwsAction: 'Packet ACK. Arabian Sea weather buoy sync complete.',
+      },
+      {
+        id: 'delhi',
+        name: 'New Delhi, India',
+        shortName: 'New Delhi',
+        country: 'India',
+        region: 'South Asia',
+        zoomSpanDeg: 28,
+        tzOffsetHrs: 5.5,
+        tzLabel: 'UTC+5:30',
+        targetUtcHr: 9.09,
+        localVisitTime: '00:35',
+        lat: 28.6139,
+        lon: 77.209,
+        altitudeFt: 35200,
+        speedMach: 4.6,
+        cloudCover: 33,
+        tempC: 15,
+        weatherNote: 'Winter inversion haze pierced by SWIR-AI.',
+        npwsAction: 'Exiting India domestic tour (5/5).',
+      },
+      // UTC+4 · UAE (GST)
+      {
+        id: 'dubai',
+        name: 'Dubai, UAE',
+        shortName: 'Dubai',
+        country: 'UAE',
+        region: 'Middle East',
+        zoomSpanDeg: 20,
+        tzOffsetHrs: 4,
+        tzLabel: 'UTC+4',
+        targetUtcHr: 10.15,
+        localVisitTime: '00:09',
+        lat: 25.2048,
+        lon: 55.2708,
+        altitudeFt: 35000,
+        speedMach: 4.5,
+        cloudCover: 8,
+        tempC: 21,
+        weatherNote: 'Clear desert skies. Optimal optical reflectance.',
+        npwsAction: 'Low-albedo sandstorm watch: NEGATIVE.',
+      },
+      {
+        id: 'abu-dhabi',
+        name: 'Abu Dhabi, UAE',
+        shortName: 'Abu Dhabi',
+        country: 'UAE',
+        region: 'Middle East',
+        zoomSpanDeg: 20,
+        tzOffsetHrs: 4,
+        tzLabel: 'UTC+4',
+        targetUtcHr: 10.5,
+        localVisitTime: '00:30',
+        lat: 24.4539,
+        lon: 54.3773,
+        altitudeFt: 31200,
+        speedMach: 3.6,
+        cloudCover: 7,
+        tempC: 21,
+        weatherNote: 'Calm Persian Gulf coastline.',
+        npwsAction: 'UAE coastal sector cleared.',
+      },
+      // UTC+3 · Saudi Arabia (AST)
+      {
+        id: 'riyadh',
+        name: 'Riyadh, Saudi Arabia',
+        shortName: 'Riyadh',
+        country: 'UAE',
+        region: 'Middle East',
+        zoomSpanDeg: 22,
+        tzOffsetHrs: 3,
+        tzLabel: 'UTC+3',
+        targetUtcHr: 11.33,
+        localVisitTime: '00:20',
+        lat: 24.7136,
+        lon: 46.6753,
+        altitudeFt: 34600,
+        speedMach: 4.4,
+        cloudCover: 6,
+        tempC: 17,
+        weatherNote: 'Zero cloud cover across Arabian Peninsula.',
+        npwsAction: 'Inbound Red Sea corridor toward Egypt.',
+      },
+      // UTC+2 · Egypt (EET)
+      {
+        id: 'cairo',
+        name: 'Cairo, Egypt',
+        shortName: 'Cairo',
+        country: 'Egypt',
+        region: 'North Africa',
+        zoomSpanDeg: 20,
+        tzOffsetHrs: 2,
+        tzLabel: 'UTC+2',
+        targetUtcHr: 12.15,
+        localVisitTime: '00:09',
+        lat: 30.0444,
+        lon: 31.2357,
+        altitudeFt: 34500,
+        speedMach: 4.3,
+        cloudCover: 14,
+        tempC: 14,
+        weatherNote: 'Clear Mediterranean approach corridor.',
+        npwsAction: 'Handing off telemetry relay buffer to Polar Pass #14.',
+      },
+      {
+        id: 'alexandria',
+        name: 'Alexandria, Egypt',
+        shortName: 'Alexandria',
+        country: 'Egypt',
+        region: 'North Africa',
+        zoomSpanDeg: 20,
+        tzOffsetHrs: 2,
+        tzLabel: 'UTC+2',
+        targetUtcHr: 12.5,
+        localVisitTime: '00:30',
+        lat: 31.2001,
+        lon: 29.9187,
+        altitudeFt: 31800,
+        speedMach: 3.8,
+        cloudCover: 21,
+        tempC: 15,
+        weatherNote: 'Nile Delta coastline brightly lit.',
+        npwsAction: 'Crossing Mediterranean toward Italy.',
+      },
+      // UTC+1 · Italy & France (CET)
+      {
+        id: 'naples',
+        name: 'Naples, Italy',
+        shortName: 'Naples',
+        country: 'Italy',
+        region: 'Europe',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 1,
+        tzLabel: 'UTC+1',
+        targetUtcHr: 13.15,
+        localVisitTime: '00:09',
+        lat: 40.8518,
+        lon: 14.2681,
+        altitudeFt: 31600,
+        speedMach: 3.7,
+        cloudCover: 34,
+        tempC: 10,
+        weatherNote: 'Bay of Naples clear below FL220.',
+        npwsAction: 'Entering Italy domestic tour (1/4).',
+      },
+      {
+        id: 'rome',
+        name: 'Rome, Italy',
+        shortName: 'Rome',
+        country: 'Italy',
+        region: 'Europe',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 1,
+        tzLabel: 'UTC+1',
+        targetUtcHr: 13.26,
+        localVisitTime: '00:16',
+        lat: 41.9028,
+        lon: 12.4964,
+        altitudeFt: 33400,
+        speedMach: 3.9,
+        cloudCover: 39,
+        tempC: 8,
+        weatherNote: 'Light Tyrrhenian cloud bands below FL200.',
+        npwsAction: 'Europe sector density rising; edge inference throttled to 12 ms.',
+      },
+      {
+        id: 'florence',
+        name: 'Florence, Italy',
+        shortName: 'Florence',
+        country: 'Italy',
+        region: 'Europe',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 1,
+        tzLabel: 'UTC+1',
+        targetUtcHr: 13.37,
+        localVisitTime: '00:22',
+        lat: 43.7696,
+        lon: 11.2558,
+        altitudeFt: 30400,
+        speedMach: 3.5,
+        cloudCover: 32,
+        tempC: 6,
+        weatherNote: 'Tuscan valley visibility high.',
+        npwsAction: 'Central Italy drop manifest updated.',
+      },
+      {
+        id: 'milan',
+        name: 'Milan, Italy',
+        shortName: 'Milan',
+        country: 'Italy',
+        region: 'Europe',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 1,
+        tzLabel: 'UTC+1',
+        targetUtcHr: 13.48,
+        localVisitTime: '00:29',
+        lat: 45.4642,
+        lon: 9.19,
+        altitudeFt: 31800,
+        speedMach: 3.6,
+        cloudCover: 44,
+        tempC: 4,
+        weatherNote: 'Po Valley mist cleared via AI contrast boost.',
+        npwsAction: 'Crossing Alps toward France.',
+      },
+      {
+        id: 'marseille',
+        name: 'Marseille, France',
+        shortName: 'Marseille',
+        country: 'France',
+        region: 'Europe',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 1,
+        tzLabel: 'UTC+1',
+        targetUtcHr: 13.59,
+        localVisitTime: '00:35',
+        lat: 43.2965,
+        lon: 5.3698,
+        altitudeFt: 31900,
+        speedMach: 3.7,
+        cloudCover: 28,
+        tempC: 8,
+        weatherNote: 'Mistral tailwind assisting northbound climb.',
+        npwsAction: 'Entering France domestic tour (1/3).',
+      },
+      {
+        id: 'lyon',
+        name: 'Lyon, France',
+        shortName: 'Lyon',
+        country: 'France',
+        region: 'Europe',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 1,
+        tzLabel: 'UTC+1',
+        targetUtcHr: 13.7,
+        localVisitTime: '00:42',
+        lat: 45.764,
+        lon: 4.8357,
+        altitudeFt: 30100,
+        speedMach: 3.5,
+        cloudCover: 47,
+        tempC: 5,
+        weatherNote: 'Rhône Valley low stratus layer.',
+        npwsAction: 'Mid-France waypoint verified.',
+      },
+      {
+        id: 'paris',
+        name: 'Paris, France',
+        shortName: 'Paris',
+        country: 'France',
+        region: 'Europe',
+        zoomSpanDeg: 18,
+        tzOffsetHrs: 1,
+        tzLabel: 'UTC+1',
+        targetUtcHr: 13.81,
+        localVisitTime: '00:49',
+        lat: 48.8566,
+        lon: 2.3522,
+        altitudeFt: 31200,
+        speedMach: 3.8,
+        cloudCover: 56,
+        tempC: 3,
+        weatherNote: 'Overcast winter stratocumulus penetrated by CS6 SWIR bands.',
+        npwsAction: 'Cross-checking Channel wind corridor with Met Éireann feed.',
+      },
+      // UTC+0 · UK, Ireland & Iceland (GMT)
+      {
+        id: 'london',
+        name: 'London, UK',
+        shortName: 'London',
+        country: 'United Kingdom',
+        region: 'Europe',
+        zoomSpanDeg: 14,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 14.15,
+        localVisitTime: '00:09',
+        lat: 51.5072,
+        lon: -0.1276,
+        altitudeFt: 29800,
+        speedMach: 3.5,
+        cloudCover: 62,
+        tempC: 2,
+        weatherNote: 'Thames Estuary mist; bounding box locked at 98.7% confidence.',
+        npwsAction: 'Entering UK domestic tour (1/6).',
+      },
+      {
+        id: 'birmingham',
+        name: 'Birmingham, UK',
+        shortName: 'Birmingham',
+        country: 'United Kingdom',
+        region: 'Europe',
+        zoomSpanDeg: 14,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 14.26,
+        localVisitTime: '00:16',
+        lat: 52.4862,
+        lon: -1.8904,
+        altitudeFt: 27800,
+        speedMach: 3.2,
+        cloudCover: 64,
+        tempC: 2,
+        weatherNote: 'Midlands broken cloud; tracking uninterrupted.',
+        npwsAction: 'UK Midlands deliveries logged.',
+      },
+      {
+        id: 'manchester',
+        name: 'Manchester, UK',
+        shortName: 'Manchester',
+        country: 'United Kingdom',
+        region: 'Europe',
+        zoomSpanDeg: 14,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 14.37,
+        localVisitTime: '00:22',
+        lat: 53.4808,
+        lon: -2.2426,
+        altitudeFt: 27200,
+        speedMach: 3.1,
+        cloudCover: 67,
+        tempC: 2,
+        weatherNote: 'Pennine drizzle penetrated cleanly by SWIR.',
+        npwsAction: 'Northwest England sector cleared.',
+      },
+      {
+        id: 'edinburgh',
+        name: 'Edinburgh, UK',
+        shortName: 'Edinburgh',
+        country: 'United Kingdom',
+        region: 'Europe',
+        zoomSpanDeg: 14,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 14.48,
+        localVisitTime: '00:29',
+        lat: 55.9533,
+        lon: -3.1883,
+        altitudeFt: 28100,
+        speedMach: 3.3,
+        cloudCover: 59,
+        tempC: 1,
+        weatherNote: 'Firth of Forth crisp crosswind.',
+        npwsAction: 'Scotland eastern approach confirmed.',
+      },
+      {
+        id: 'glasgow',
+        name: 'Glasgow, UK',
+        shortName: 'Glasgow',
+        country: 'United Kingdom',
+        region: 'Europe',
+        zoomSpanDeg: 14,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 14.59,
+        localVisitTime: '00:35',
+        lat: 55.8642,
+        lon: -4.2518,
+        altitudeFt: 27400,
+        speedMach: 3.2,
+        cloudCover: 66,
+        tempC: 2,
+        weatherNote: 'Clyde valley cloud layer filtered.',
+        npwsAction: 'Inbound North Channel toward Belfast.',
+      },
+      {
+        id: 'belfast',
+        name: 'Belfast, Ireland',
+        shortName: 'Belfast',
+        country: 'Ireland',
+        region: 'Europe // Ireland Tour',
+        zoomSpanDeg: 10.5,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 14.7,
+        localVisitTime: '00:42',
+        lat: 54.5973,
+        lon: -5.9301,
+        altitudeFt: 26800,
+        speedMach: 3.1,
+        cloudCover: 70,
+        tempC: 3,
+        weatherNote: 'Irish Sea mist; strong S-band elevation angle.',
+        npwsAction: 'Entering Ireland tour (1/9) via Belfast.',
+      },
+      {
+        id: 'dublin',
+        name: 'Dublin, Ireland',
+        shortName: 'Dublin',
+        country: 'Ireland',
+        region: 'Europe // Ubotica HQ',
+        zoomSpanDeg: 10.5,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 14.81,
+        localVisitTime: '00:49',
+        lat: 53.3498,
+        lon: -6.2603,
+        altitudeFt: 26400,
+        speedMach: 3.2,
+        cloudCover: 68,
+        tempC: 4,
+        weatherNote: 'Classic Atlantic drizzle & broken cumulus. Edge AI cloud-penetration ACTIVE.',
+        npwsAction: 'Direct flyover above Ubotica HQ (Dublin)! Priority telemetry packet logged.',
+        highlight: true,
+        tag: 'DUBLIN',
+      },
+      {
+        id: 'mullingar',
+        name: 'Mullingar, Ireland',
+        shortName: 'Mullingar',
+        country: 'Ireland',
+        region: 'Europe // Ireland Tour',
+        zoomSpanDeg: 10.5,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 14.92,
+        localVisitTime: '00:55',
+        lat: 53.526,
+        lon: -7.338,
+        altitudeFt: 25400,
+        speedMach: 2.9,
+        cloudCover: 64,
+        tempC: 3,
+        weatherNote: 'Midlands lakeland mist; thermal lock steady over Westmeath.',
+        npwsAction: 'Midlands Ireland deliveries logged (Mullingar).',
+      },
+      {
+        id: 'tramore',
+        name: 'Tramore, Ireland',
+        shortName: 'Tramore',
+        country: 'Ireland',
+        region: 'Europe // Ireland Tour',
+        zoomSpanDeg: 10.5,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 15.03,
+        localVisitTime: '01:02',
+        lat: 52.1614,
+        lon: -7.1524,
+        altitudeFt: 25100,
+        speedMach: 2.9,
+        cloudCover: 66,
+        tempC: 5,
+        weatherNote: 'Celtic Sea coastal breeze; Tramore Bay clearly resolved.',
+        npwsAction: 'Southeast coast (Waterford / Tramore) sector cleared.',
+      },
+      {
+        id: 'cork',
+        name: 'Cork, Ireland',
+        shortName: 'Cork',
+        country: 'Ireland',
+        region: 'Europe // Ireland Tour',
+        zoomSpanDeg: 10.5,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 15.14,
+        localVisitTime: '01:08',
+        lat: 51.8985,
+        lon: -8.4756,
+        altitudeFt: 25600,
+        speedMach: 3.0,
+        cloudCover: 71,
+        tempC: 5,
+        weatherNote: 'Lee Valley mist; 99.0% detection confidence over Cork Harbour.',
+        npwsAction: 'Munster corridor deliveries confirmed (2/4).',
+      },
+      {
+        id: 'limerick',
+        name: 'Limerick, Ireland',
+        shortName: 'Limerick',
+        country: 'Ireland',
+        region: 'Europe // Ireland Tour',
+        zoomSpanDeg: 10.5,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 15.25,
+        localVisitTime: '01:15',
+        lat: 52.6638,
+        lon: -8.6267,
+        altitudeFt: 25200,
+        speedMach: 2.9,
+        cloudCover: 65,
+        tempC: 4,
+        weatherNote: 'Shannon Estuary light showers; edge segmentation nominal.',
+        npwsAction: 'Mid-West Ireland sector cleared (3/4).',
+      },
+      {
+        id: 'galway',
+        name: 'Galway, Ireland',
+        shortName: 'Galway',
+        country: 'Ireland',
+        region: 'Europe // Ireland Tour',
+        zoomSpanDeg: 10.5,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 15.36,
+        localVisitTime: '01:22',
+        lat: 53.2707,
+        lon: -9.0568,
+        altitudeFt: 26900,
+        speedMach: 3.3,
+        cloudCover: 73,
+        tempC: 4,
+        weatherNote: 'Atlantic breeze along Galway Bay; departing Ireland westbound.',
+        npwsAction: 'Exiting Ireland tour (4/4). Atlantic climb to FL340.',
+      },
+      {
+        id: 'sligo',
+        name: 'Sligo, Ireland',
+        shortName: 'Sligo',
+        country: 'Ireland',
+        region: 'Europe // Ireland Tour',
+        zoomSpanDeg: 10.5,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 15.47,
+        localVisitTime: '01:28',
+        lat: 54.2766,
+        lon: -8.4761,
+        altitudeFt: 25800,
+        speedMach: 3.0,
+        cloudCover: 72,
+        tempC: 3,
+        weatherNote: 'Benbulben ridge turbulence compensated; SWIR cloud filter active.',
+        npwsAction: 'Northwest Ireland corridor (Sligo) complete.',
+      },
+      {
+        id: 'donegal',
+        name: 'Donegal, Ireland',
+        shortName: 'Donegal',
+        country: 'Ireland',
+        region: 'Europe // Ireland Tour',
+        zoomSpanDeg: 10.5,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 15.58,
+        localVisitTime: '01:35',
+        lat: 54.6538,
+        lon: -8.1096,
+        altitudeFt: 26600,
+        speedMach: 3.2,
+        cloudCover: 74,
+        tempC: 2,
+        weatherNote: 'Wild Atlantic Way coastal squalls penetrated cleanly.',
+        npwsAction: 'Exiting Ireland tour (9/9) via Donegal. Climbing FL340 toward Iceland.',
+      },
+      {
+        id: 'reykjavik',
+        name: 'Reykjavik, Iceland',
+        shortName: 'Reykjavik',
+        country: 'Iceland',
+        region: 'North Atlantic',
+        zoomSpanDeg: 14,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 15.69,
+        localVisitTime: '01:41',
+        lat: 64.1466,
+        lon: -21.9426,
+        altitudeFt: 33900,
+        speedMach: 4.1,
+        cloudCover: 42,
+        tempC: -4,
+        weatherNote: 'Aurora oval disturbance detected; S-band SNR holding +14 dB.',
+        npwsAction: 'North Atlantic crossing nominal. De-icing crew on standby.',
+      },
+      {
+        id: 'akureyri',
+        name: 'Akureyri, Iceland',
+        shortName: 'Akureyri',
+        country: 'Iceland',
+        region: 'North Atlantic',
+        zoomSpanDeg: 14,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 15.8,
+        localVisitTime: '01:48',
+        lat: 65.6885,
+        lon: -18.1262,
+        altitudeFt: 33200,
+        speedMach: 4.0,
+        cloudCover: 49,
+        tempC: -6,
+        weatherNote: 'Northern fjord clear patch; heading southwest across Atlantic.',
+        npwsAction: 'Iceland tour complete (2/2). Inbound New England.',
+      },
+      // UTC-3 · Brazil & Argentina (BRT/ART)
+      {
+        id: 'salvador',
+        name: 'Salvador, Brazil',
+        shortName: 'Salvador',
+        country: 'Brazil',
+        region: 'South America',
+        zoomSpanDeg: 32,
+        tzOffsetHrs: -3,
+        tzLabel: 'UTC-3',
+        targetUtcHr: 17.15,
+        localVisitTime: '00:09',
+        lat: -12.9714,
+        lon: -38.5014,
+        altitudeFt: 37600,
+        speedMach: 4.9,
+        cloudCover: 48,
+        tempC: 26,
+        weatherNote: 'Warm South Atlantic coastal convection.',
+        npwsAction: 'Entering Brazil tour (1/4).',
+      },
+      {
+        id: 'rio-de-janeiro',
+        name: 'Rio de Janeiro, Brazil',
+        shortName: 'Rio',
+        country: 'Brazil',
+        region: 'South America',
+        zoomSpanDeg: 32,
+        tzOffsetHrs: -3,
+        tzLabel: 'UTC-3',
+        targetUtcHr: 17.26,
+        localVisitTime: '00:16',
+        lat: -22.9068,
+        lon: -43.1729,
+        altitudeFt: 36400,
+        speedMach: 4.6,
+        cloudCover: 54,
+        tempC: 25,
+        weatherNote: 'Guanabara Bay coastal clouds filtered.',
+        npwsAction: 'Southeast Brazil corridor locked.',
+      },
+      {
+        id: 'sao-paulo',
+        name: 'São Paulo, Brazil',
+        shortName: 'São Paulo',
+        country: 'Brazil',
+        region: 'South America',
+        zoomSpanDeg: 32,
+        tzOffsetHrs: -3,
+        tzLabel: 'UTC-3',
+        targetUtcHr: 17.37,
+        localVisitTime: '00:22',
+        lat: -23.5505,
+        lon: -46.6333,
+        altitudeFt: 38400,
+        speedMach: 4.5,
+        cloudCover: 61,
+        tempC: 23,
+        weatherNote: 'Tropical moisture cells isolated via onboard edge CNN.',
+        npwsAction: 'Rerouting around isolated cumulonimbus cell southwest of Santos.',
+      },
+      {
+        id: 'porto-alegre',
+        name: 'Porto Alegre, Brazil',
+        shortName: 'Porto Alegre',
+        country: 'Brazil',
+        region: 'South America',
+        zoomSpanDeg: 32,
+        tzOffsetHrs: -3,
+        tzLabel: 'UTC-3',
+        targetUtcHr: 17.48,
+        localVisitTime: '00:29',
+        lat: -30.0346,
+        lon: -51.2177,
+        altitudeFt: 35600,
+        speedMach: 4.4,
+        cloudCover: 35,
+        tempC: 21,
+        weatherNote: 'Clear southern pampas approach.',
+        npwsAction: 'Exiting Brazil tour (4/4).',
+      },
+      {
+        id: 'buenos-aires',
+        name: 'Buenos Aires, Argentina',
+        shortName: 'Buenos Aires',
+        country: 'Argentina',
+        region: 'South America',
+        zoomSpanDeg: 26,
+        tzOffsetHrs: -3,
+        tzLabel: 'UTC-3',
+        targetUtcHr: 17.59,
+        localVisitTime: '00:35',
+        lat: -34.6037,
+        lon: -58.3816,
+        altitudeFt: 36200,
+        speedMach: 4.8,
+        cloudCover: 27,
+        tempC: 22,
+        weatherNote: 'Clear Río de la Plata basin. Final southern turnaround.',
+        npwsAction: 'Initiating polar return trajectory computation.',
+      },
+      {
+        id: 'cordoba',
+        name: 'Córdoba, Argentina',
+        shortName: 'Córdoba',
+        country: 'Argentina',
+        region: 'South America',
+        zoomSpanDeg: 26,
+        tzOffsetHrs: -3,
+        tzLabel: 'UTC-3',
+        targetUtcHr: 17.7,
+        localVisitTime: '00:42',
+        lat: -31.4201,
+        lon: -64.1888,
+        altitudeFt: 35400,
+        speedMach: 4.5,
+        cloudCover: 21,
+        tempC: 23,
+        weatherNote: 'Dry inland visibility excellent.',
+        npwsAction: 'Entering Argentina tour (1/3).',
+      },
+      {
+        id: 'mendoza',
+        name: 'Mendoza, Argentina',
+        shortName: 'Mendoza',
+        country: 'Argentina',
+        region: 'South America',
+        zoomSpanDeg: 26,
+        tzOffsetHrs: -3,
+        tzLabel: 'UTC-3',
+        targetUtcHr: 17.81,
+        localVisitTime: '00:49',
+        lat: -32.8895,
+        lon: -68.8458,
+        altitudeFt: 36200,
+        speedMach: 4.4,
+        cloudCover: 12,
+        tempC: 21,
+        weatherNote: 'Andes foothills crystal clear.',
+        npwsAction: 'Final western Argentina sweep complete.',
+      },
+      // UTC-5 · US East Coast & Canada East (EST)
+      {
+        id: 'boston',
+        name: 'Boston, USA',
+        shortName: 'Boston',
+        country: 'United States (East)',
+        region: 'North America',
+        zoomSpanDeg: 22,
+        tzOffsetHrs: -5,
+        tzLabel: 'UTC-5',
+        targetUtcHr: 19.15,
+        localVisitTime: '00:09',
+        lat: 42.3601,
+        lon: -71.0589,
+        altitudeFt: 31800,
+        speedMach: 4.0,
+        cloudCover: 36,
+        tempC: -4,
+        weatherNote: 'Crisp New England coastal air.',
+        npwsAction: 'Entering US East Coast tour (1/5).',
+      },
+      {
+        id: 'new-york',
+        name: 'New York, USA',
+        shortName: 'New York',
+        country: 'United States (East)',
+        region: 'North America',
+        zoomSpanDeg: 22,
+        tzOffsetHrs: -5,
+        tzLabel: 'UTC-5',
+        targetUtcHr: 19.26,
+        localVisitTime: '00:16',
+        lat: 40.7128,
+        lon: -74.006,
+        altitudeFt: 32800,
+        speedMach: 4.1,
+        cloudCover: 31,
+        tempC: -2,
+        weatherNote: 'Crisp winter air over Eastern Seaboard. High city-light contrast.',
+        npwsAction: 'North American corridor lock confirmed across 9/9 reindeer.',
+      },
+      {
+        id: 'philadelphia',
+        name: 'Philadelphia, USA',
+        shortName: 'Philadelphia',
+        country: 'United States (East)',
+        region: 'North America',
+        zoomSpanDeg: 22,
+        tzOffsetHrs: -5,
+        tzLabel: 'UTC-5',
+        targetUtcHr: 19.37,
+        localVisitTime: '00:22',
+        lat: 39.9526,
+        lon: -75.1652,
+        altitudeFt: 29400,
+        speedMach: 3.4,
+        cloudCover: 28,
+        tempC: -1,
+        weatherNote: 'Clear Delaware Valley skies.',
+        npwsAction: 'Mid-Atlantic cluster updated.',
+      },
+      {
+        id: 'washington-dc',
+        name: 'Washington, D.C., USA',
+        shortName: 'Washington DC',
+        country: 'United States (East)',
+        region: 'North America',
+        zoomSpanDeg: 22,
+        tzOffsetHrs: -5,
+        tzLabel: 'UTC-5',
+        targetUtcHr: 19.48,
+        localVisitTime: '00:29',
+        lat: 38.9072,
+        lon: -77.0369,
+        altitudeFt: 29800,
+        speedMach: 3.5,
+        cloudCover: 25,
+        tempC: 1,
+        weatherNote: 'NORAD cross-check confirms nominal sleigh transponder.',
+        npwsAction: 'US Capital airspace cleared.',
+      },
+      {
+        id: 'miami',
+        name: 'Miami, USA',
+        shortName: 'Miami',
+        country: 'United States (East)',
+        region: 'North America',
+        zoomSpanDeg: 24,
+        tzOffsetHrs: -5,
+        tzLabel: 'UTC-5',
+        targetUtcHr: 19.59,
+        localVisitTime: '00:35',
+        lat: 25.7617,
+        lon: -80.1918,
+        altitudeFt: 34200,
+        speedMach: 4.5,
+        cloudCover: 22,
+        tempC: 22,
+        weatherNote: 'Warm Atlantic trade winds; sharp IR silhouette.',
+        npwsAction: 'Turning northbound toward Canada.',
+      },
+      {
+        id: 'montreal',
+        name: 'Montreal, Canada',
+        shortName: 'Montreal',
+        country: 'Canada',
+        region: 'North America',
+        zoomSpanDeg: 22,
+        tzOffsetHrs: -5,
+        tzLabel: 'UTC-5',
+        targetUtcHr: 19.7,
+        localVisitTime: '00:42',
+        lat: 45.5017,
+        lon: -73.5673,
+        altitudeFt: 34600,
+        speedMach: 4.5,
+        cloudCover: 46,
+        tempC: -10,
+        weatherNote: 'St. Lawrence snow band detected & filtered.',
+        npwsAction: 'Entering Canada tour (1/3).',
+      },
+      {
+        id: 'ottawa',
+        name: 'Ottawa, Canada',
+        shortName: 'Ottawa',
+        country: 'Canada',
+        region: 'North America',
+        zoomSpanDeg: 22,
+        tzOffsetHrs: -5,
+        tzLabel: 'UTC-5',
+        targetUtcHr: 19.81,
+        localVisitTime: '00:49',
+        lat: 45.4215,
+        lon: -75.6972,
+        altitudeFt: 31200,
+        speedMach: 3.6,
+        cloudCover: 44,
+        tempC: -11,
+        weatherNote: 'Clear cold polar airmass.',
+        npwsAction: 'Ottawa capital pass nominal.',
+      },
+      {
+        id: 'toronto',
+        name: 'Toronto, Canada',
+        shortName: 'Toronto',
+        country: 'Canada',
+        region: 'North America',
+        zoomSpanDeg: 22,
+        tzOffsetHrs: -5,
+        tzLabel: 'UTC-5',
+        targetUtcHr: 19.92,
+        localVisitTime: '00:55',
+        lat: 43.6532,
+        lon: -79.3832,
+        altitudeFt: 34200,
+        speedMach: 4.1,
+        cloudCover: 48,
+        tempC: -7,
+        weatherNote: 'Lake-effect flurries beneath flight level; optical filter clean.',
+        npwsAction: 'Great Lakes weather telemetry merged into NPWS forecast.',
+      },
+      // UTC-6 · US Central & Mexico (CST)
+      {
+        id: 'chicago',
+        name: 'Chicago, USA',
+        shortName: 'Chicago',
+        country: 'United States (West)',
+        region: 'North America',
+        zoomSpanDeg: 28,
+        tzOffsetHrs: -6,
+        tzLabel: 'UTC-6',
+        targetUtcHr: 20.15,
+        localVisitTime: '00:09',
+        lat: 41.8781,
+        lon: -87.6298,
+        altitudeFt: 35600,
+        speedMach: 4.5,
+        cloudCover: 52,
+        tempC: -9,
+        weatherNote: 'Strong westerly tail-shear at 95 kt.',
+        npwsAction: 'Fuel-free propulsion efficiency optimal (candy-cane index 100%).',
+      },
+      {
+        id: 'dallas',
+        name: 'Dallas, USA',
+        shortName: 'Dallas',
+        country: 'United States (West)',
+        region: 'North America',
+        zoomSpanDeg: 28,
+        tzOffsetHrs: -6,
+        tzLabel: 'UTC-6',
+        targetUtcHr: 20.26,
+        localVisitTime: '00:16',
+        lat: 32.7767,
+        lon: -96.797,
+        altitudeFt: 34800,
+        speedMach: 4.4,
+        cloudCover: 19,
+        tempC: 9,
+        weatherNote: 'Clear North Texas plains.',
+        npwsAction: 'South-central US manifest complete.',
+      },
+      {
+        id: 'monterrey',
+        name: 'Monterrey, Mexico',
+        shortName: 'Monterrey',
+        country: 'Mexico',
+        region: 'Latin America',
+        zoomSpanDeg: 22,
+        tzOffsetHrs: -6,
+        tzLabel: 'UTC-6',
+        targetUtcHr: 20.37,
+        localVisitTime: '00:22',
+        lat: 25.6866,
+        lon: -100.3161,
+        altitudeFt: 35800,
+        speedMach: 4.6,
+        cloudCover: 14,
+        tempC: 14,
+        weatherNote: 'Sierra Madre foothills crystal clear.',
+        npwsAction: 'Entering Mexico tour (1/3).',
+      },
+      {
+        id: 'mexico-city',
+        name: 'Mexico City, Mexico',
+        shortName: 'Mexico City',
+        country: 'Mexico',
+        region: 'Latin America',
+        zoomSpanDeg: 22,
+        tzOffsetHrs: -6,
+        tzLabel: 'UTC-6',
+        targetUtcHr: 20.48,
+        localVisitTime: '00:29',
+        lat: 19.4326,
+        lon: -99.1332,
+        altitudeFt: 37800,
+        speedMach: 4.7,
+        cloudCover: 24,
+        tempC: 13,
+        weatherNote: 'High-altitude valley basin; pressure altitude compensated.',
+        npwsAction: 'Telemetry ACK. Logging volcanic ash check: CLEAR.',
+      },
+      {
+        id: 'guadalajara',
+        name: 'Guadalajara, Mexico',
+        shortName: 'Guadalajara',
+        country: 'Mexico',
+        region: 'Latin America',
+        zoomSpanDeg: 22,
+        tzOffsetHrs: -6,
+        tzLabel: 'UTC-6',
+        targetUtcHr: 20.59,
+        localVisitTime: '00:35',
+        lat: 20.6597,
+        lon: -103.3496,
+        altitudeFt: 35200,
+        speedMach: 4.2,
+        cloudCover: 18,
+        tempC: 16,
+        weatherNote: 'Dry highland visibility nominal.',
+        npwsAction: 'Jalisco corridor cleared.',
+      },
+      // UTC-7 · US Mountain (MST)
+      {
+        id: 'denver',
+        name: 'Denver, USA',
+        shortName: 'Denver',
+        country: 'United States (West)',
+        region: 'North America',
+        zoomSpanDeg: 28,
+        tzOffsetHrs: -7,
+        tzLabel: 'UTC-7',
+        targetUtcHr: 21.33,
+        localVisitTime: '00:20',
+        lat: 39.7392,
+        lon: -104.9903,
+        altitudeFt: 36800,
+        speedMach: 4.6,
+        cloudCover: 24,
+        tempC: -5,
+        weatherNote: 'High-altitude Front Range ridge wave nominal.',
+        npwsAction: 'Crossing Rockies westbound.',
+      },
+      // UTC-8 · US Pacific (PST)
+      {
+        id: 'seattle',
+        name: 'Seattle, USA',
+        shortName: 'Seattle',
+        country: 'United States (West)',
+        region: 'North America',
+        zoomSpanDeg: 28,
+        tzOffsetHrs: -8,
+        tzLabel: 'UTC-8',
+        targetUtcHr: 22.15,
+        localVisitTime: '00:09',
+        lat: 47.6062,
+        lon: -122.3321,
+        altitudeFt: 34400,
+        speedMach: 4.4,
+        cloudCover: 74,
+        tempC: 4,
+        weatherNote: 'Puget Sound marine deck penetrated via SWIR bands.',
+        npwsAction: 'Pacific Northwest sector logged.',
+      },
+      {
+        id: 'san-francisco',
+        name: 'San Francisco, USA',
+        shortName: 'San Francisco',
+        country: 'United States (West)',
+        region: 'North America',
+        zoomSpanDeg: 28,
+        tzOffsetHrs: -8,
+        tzLabel: 'UTC-8',
+        targetUtcHr: 22.325,
+        localVisitTime: '00:20',
+        lat: 37.7749,
+        lon: -122.4194,
+        altitudeFt: 32800,
+        speedMach: 4.1,
+        cloudCover: 26,
+        tempC: 11,
+        weatherNote: 'Golden Gate coastal fog bank shallow.',
+        npwsAction: 'Bay Area delivery sweep complete.',
+      },
+      {
+        id: 'los-angeles',
+        name: 'Los Angeles, USA',
+        shortName: 'Los Angeles',
+        country: 'United States (West)',
+        region: 'North America',
+        zoomSpanDeg: 28,
+        tzOffsetHrs: -8,
+        tzLabel: 'UTC-8',
+        targetUtcHr: 22.5,
+        localVisitTime: '00:30',
+        lat: 34.0522,
+        lon: -118.2437,
+        altitudeFt: 33600,
+        speedMach: 4.3,
+        cloudCover: 16,
+        tempC: 15,
+        weatherNote: 'Clear Pacific Basin marine layer well below sleigh deck.',
+        npwsAction: 'West Coast drop velocity trending 2.1% ahead of schedule.',
+      },
+      // UTC-9 · Alaska (AKST)
+      {
+        id: 'anchorage',
+        name: 'Anchorage, Alaska',
+        shortName: 'Anchorage',
+        country: 'Russia / Alaska',
+        region: 'North Pacific',
+        zoomSpanDeg: 26,
+        tzOffsetHrs: -9,
+        tzLabel: 'UTC-9',
+        targetUtcHr: 23.33,
+        localVisitTime: '00:20',
+        lat: 61.2181,
+        lon: -149.9003,
+        altitudeFt: 34200,
+        speedMach: 3.9,
+        cloudCover: 62,
+        tempC: -18,
+        weatherNote: 'Cook Inlet frost haze; thermal signature crisp.',
+        npwsAction: 'Alaska corridor deliveries cleared.',
+      },
+      // Arctic Return
+      {
+        id: 'north-pole-return',
+        name: 'North Pole (NPWS-HQ)',
+        shortName: 'North Pole',
+        country: 'Arctic / NPWS-HQ',
+        region: 'Arctic Sector',
+        zoomSpanDeg: 38,
+        tzOffsetHrs: 0,
+        tzLabel: 'UTC+0',
+        targetUtcHr: 24.0,
+        localVisitTime: '10:00',
+        lat: 88.5,
+        lon: 0.0,
+        altitudeFt: 24000,
+        speedMach: 1.9,
+        cloudCover: 58,
+        tempC: -40,
+        weatherNote: 'Homeward polar approach. Aurora activity moderate.',
+        npwsAction: 'Rerouting runway de-icing crew. Hot cocoa bay standing by.',
+        highlight: true,
+        tag: 'NPWS-HQ',
+      },
+    ];
+    
+    // Grouped list of countries/regions in timezone visiting order for the Regional Zoom dropdown
+    const COUNTRY_STOPS = (() => {
+      const seen = new Map();
+      for (const wp of FLIGHT_ROUTE) {
+        if (wp.id === 'north-pole-return') continue;
+        const key = wp.country || wp.region;
+        if (!seen.has(key)) {
+          seen.set(key, { country: key, firstWaypointId: wp.id, count: 1, tzLabel: wp.tzLabel });
+        } else {
+          seen.get(key).count += 1;
+        }
       }
-      a += legLengths[j];
+      return Array.from(seen.values());
+    })();
+    
+    const JUMP_TARGETS = {
+      dublin: { label: 'Dublin', waypointId: 'dublin' },
+      northPole: { label: 'North Pole', waypointId: 'north-pole-start' },
+      tokyo: { label: 'Tokyo', waypointId: 'tokyo' },
+      newYork: { label: 'New York', waypointId: 'new-york' },
+    };
+    
+    /**
+     * Simplified, geographically recognizable world coastline polygons ([lon, lat])
+     * plus major glowing night-light city clusters for offline 3D globe rendering.
+     * Zero external textures or network calls required.
+     */
+    
+    const CONTINENTS = [
+      // North America
+      [
+        [-168, 66], [-162, 70], [-141, 70], [-126, 70], [-110, 68], [-95, 68],
+        [-82, 63], [-78, 56], [-72, 59], [-64, 60], [-56, 52], [-60, 46],
+        [-67, 45], [-70, 42], [-74, 40], [-76, 35], [-81, 30], [-81, 25],
+        [-83, 29], [-90, 29], [-97, 26], [-96, 19], [-91, 18], [-87, 21],
+        [-88, 16], [-83, 15], [-83, 10], [-78, 8], [-80, 7], [-85, 10],
+        [-92, 15], [-105, 20], [-110, 24], [-112, 31], [-117, 32], [-121, 35],
+        [-124, 40], [-125, 48], [-131, 55], [-140, 60], [-152, 60], [-162, 56],
+        [-166, 61], [-168, 66],
+      ],
+      // Greenland
+      [
+        [-52, 60], [-43, 60], [-36, 65], [-23, 70], [-18, 76], [-21, 82],
+        [-38, 83], [-56, 81], [-68, 77], [-60, 72], [-53, 66], [-52, 60],
+      ],
+      // Iceland
+      [
+        [-24, 64], [-22, 66], [-16, 66], [-13.5, 65], [-15, 63.6], [-20, 63.4], [-24, 64],
+      ],
+      // Cuba & Caribbean outline
+      [
+        [-84.5, 22], [-80, 23], [-74.5, 20.5], [-76, 19.8], [-80, 21.5], [-84.5, 22],
+      ],
+      // South America
+      [
+        [-78, 9], [-72, 11.5], [-62, 10.5], [-52, 4.5], [-49, 0], [-38, -3.5],
+        [-35, -7], [-38, -14], [-41, -22], [-48, -26], [-53, -34], [-58, -38],
+        [-64, -42], [-66, -49], [-68, -55], [-73, -53], [-75, -46], [-73, -37],
+        [-71, -28], [-71, -18], [-77, -12], [-81, -5], [-79, 2], [-78, 9],
+      ],
+      // Continental Europe
+      [
+        [-9.3, 37], [-9, 43], [-1.8, 43.4], [-4.5, 48], [1.5, 51], [4.8, 53],
+        [8.5, 54], [9, 57], [11.5, 55], [15, 54.5], [20, 55], [24, 57],
+        [28, 60], [21, 61], [20.5, 64], [25, 65.5], [20, 69], [28, 71],
+        [32, 69], [40, 67], [46, 67], [55, 69], [60, 69], [60, 55],
+        [48, 46], [41, 43], [36, 45], [28, 41], [26, 38], [23, 37],
+        [20, 40], [14, 45.5], [13.5, 42], [18, 40], [15.5, 38], [11, 43],
+        [8, 44], [3, 42.5], [0, 39], [-5.5, 36], [-9.3, 37],
+      ],
+      // Scandinavia (Norway / Sweden peninsula)
+      [
+        [5, 60], [8, 58], [11, 59], [13, 56], [16, 56.5], [18.5, 60],
+        [21, 63], [24, 66], [28, 70], [22, 70], [14, 67], [9, 63], [5, 60],
+      ],
+      // Great Britain
+      [
+        [-5.5, 50.1], [-1.2, 50.7], [1.6, 51.2], [1.4, 52.8], [-0.2, 54],
+        [-1.7, 55.8], [-2.2, 57.6], [-3.2, 58.6], [-5.2, 58.4], [-5.6, 56],
+        [-4.3, 54.6], [-3.2, 53.3], [-4.8, 52], [-4.5, 51.2], [-5.5, 50.1],
+      ],
+      // Ireland (distinctly outlined for Dublin highlight!)
+      [
+        [-10.2, 51.7], [-9.3, 53.2], [-8.8, 54.6], [-6.8, 55.2], [-5.7, 54.6],
+        [-6.1, 53.4], [-6.3, 52.3], [-8.2, 51.7], [-10.2, 51.7],
+      ],
+      // Africa
+      [
+        [-6, 35.8], [3, 36.8], [10.5, 37], [12, 33], [20, 32], [25, 31.5],
+        [32.5, 31.2], [35, 27], [38, 21], [43, 12], [51, 11.5], [48, 5],
+        [41, -1], [40, -10], [35, -20], [33, -26], [28, -33], [18.5, -34.4],
+        [15, -26], [12, -16], [12, -6], [9, 4], [2, 6], [-4, 5],
+        [-8, 5], [-13, 9], [-17.4, 14.7], [-16, 21], [-12, 27], [-8, 32], [-6, 35.8],
+      ],
+      // Madagascar
+      [
+        [44, -25], [47, -25], [49.5, -16], [49.2, -12], [46, -15], [44, -20], [44, -25],
+      ],
+      // Asia
+      [
+        [27, 41], [35, 42], [42, 41.5], [48, 46], [60, 55], [60, 69],
+        [72, 72], [85, 73], [105, 75], [125, 73], [145, 71], [165, 69],
+        [178, 66], [170, 60], [160, 56], [156, 51], [142, 54], [136, 46],
+        [131, 42], [129, 35], [126, 37], [122, 40], [119, 38], [122, 31],
+        [120, 24], [114, 22], [108, 21], [109, 12], [104, 10], [102, 13],
+        [100, 7], [103.5, 1.3], [100, 5], [98, 15], [93, 18], [89, 22],
+        [85, 19], [80, 13], [77, 8], [73, 15], [70, 22], [62, 25],
+        [56, 27], [51, 29], [48, 29], [51, 24], [59, 22], [53, 16],
+        [44, 13], [39, 21], [35, 29], [36, 36], [27, 37], [27, 41],
+      ],
+      // Japan (Honshu + Hokkaido)
+      [
+        [130.5, 31.5], [133, 33], [136, 34], [140, 35.5], [141.5, 38.5],
+        [140.8, 41.5], [144.5, 43.2], [142, 45], [140, 42.5], [139, 39],
+        [136.5, 36.5], [132, 35], [130, 33.5], [130.5, 31.5],
+      ],
+      // Taiwan / Philippines approximation
+      [
+        [120.2, 22], [121.8, 25], [121.2, 25.2], [120, 22.8], [120.2, 22],
+      ],
+      [
+        [120, 18], [123, 15], [126, 10], [125, 6.5], [122, 8], [120.5, 13], [120, 18],
+      ],
+      // Indonesia (Sumatra, Java, Borneo, Sulawesi/Papua approx)
+      [
+        [95.5, 5.5], [100, 1], [105.5, -5.8], [104, -6], [98, 0], [95.5, 5.5],
+      ],
+      [
+        [106, -6.2], [114.5, -8.5], [114, -7.8], [106.5, -5.8], [106, -6.2],
+      ],
+      [
+        [109, 1], [115, 6], [118.5, 2], [116, -3.5], [111, -3], [109, 1],
+      ],
+      [
+        [131, -2], [139, -2.5], [148, -9], [142, -9.5], [135, -5], [131, -2],
+      ],
+      // Sri Lanka
+      [
+        [80, 9.6], [81.8, 7.5], [80.6, 5.9], [79.7, 7.5], [80, 9.6],
+      ],
+      // Australia
+      [
+        [114, -22], [122, -17], [131, -12], [136, -12], [137, -15], [142, -11],
+        [146, -17], [150, -22], [153.5, -28], [151, -34], [148, -37.5], [140, -37.5],
+        [134, -33], [126, -32], [116, -35], [113.5, -28], [114, -22],
+      ],
+      // New Zealand (South + North)
+      [
+        [167, -46], [170, -45.5], [173, -41.5], [171, -41.8], [167, -45], [167, -46],
+      ],
+      [
+        [173, -35], [175, -36.5], [178, -38], [175.5, -41.2], [174, -40], [173, -35],
+      ],
+      // Antarctica
+      [
+        [-180, -72], [-150, -74], [-120, -73], [-90, -72], [-60, -65], [-30, -72],
+        [0, -70], [30, -69], [60, -68], [90, -67], [120, -67], [150, -68],
+        [180, -72], [180, -89], [-180, -89], [-180, -72],
+      ],
+    ];
+    
+    /**
+     * Glowing night-side city light clusters: [lon, lat, intensity (0..1), label?]
+     */
+    const CITY_LIGHTS = [
+      // Europe (dense!)
+      [-6.26, 53.35, 1.0, 'DUBLIN'],
+      [-8.47, 51.9, 0.55],
+      [-9.05, 53.27, 0.45],
+      [-0.13, 51.51, 1.0, 'LONDON'],
+      [-2.24, 53.48, 0.72],
+      [-3.19, 55.95, 0.62],
+      [-4.25, 55.86, 0.58],
+      [2.35, 48.86, 0.96],
+      [4.83, 45.76, 0.65],
+      [5.37, 43.3, 0.58],
+      [4.9, 52.37, 0.85],
+      [4.35, 50.85, 0.78],
+      [13.4, 52.52, 0.86],
+      [8.68, 50.11, 0.78],
+      [11.58, 48.14, 0.72],
+      [9.19, 45.46, 0.82],
+      [12.5, 41.9, 0.88],
+      [14.27, 40.85, 0.66],
+      [-3.7, 40.42, 0.85],
+      [2.17, 41.39, 0.76],
+      [-9.14, 38.72, 0.68],
+      [16.37, 48.21, 0.68],
+      [14.44, 50.08, 0.65],
+      [21.01, 52.23, 0.7],
+      [18.07, 59.33, 0.68],
+      [12.57, 55.68, 0.7],
+      [10.75, 59.91, 0.58],
+      [24.94, 60.17, 0.58],
+      [23.73, 37.98, 0.66],
+      [28.98, 41.01, 0.88],
+      [37.62, 55.75, 0.95],
+      [30.34, 59.93, 0.72],
+      [30.52, 50.45, 0.64],
+      [-21.94, 64.15, 0.52],
+    
+      // North America
+      [-74.01, 40.71, 1.0],
+      [-71.06, 42.36, 0.82],
+      [-75.17, 39.95, 0.8],
+      [-77.04, 38.91, 0.78],
+      [-84.39, 33.75, 0.76],
+      [-80.19, 25.76, 0.84],
+      [-79.38, 43.65, 0.88],
+      [-73.57, 45.5, 0.72],
+      [-87.63, 41.88, 0.9],
+      [-83.05, 42.33, 0.7],
+      [-90.07, 29.95, 0.65],
+      [-95.37, 29.76, 0.82],
+      [-96.8, 32.78, 0.84],
+      [-104.99, 39.74, 0.72],
+      [-112.07, 33.45, 0.76],
+      [-115.14, 36.17, 0.78],
+      [-118.24, 34.05, 0.98],
+      [-117.16, 32.72, 0.72],
+      [-122.42, 37.77, 0.85],
+      [-122.33, 47.61, 0.76],
+      [-123.12, 49.28, 0.68],
+      [-149.9, 61.22, 0.45],
+      [-99.13, 19.43, 0.94],
+      [-103.35, 20.66, 0.64],
+      [-82.37, 23.11, 0.56],
+      [-66.11, 18.47, 0.52],
+    
+      // South America
+      [-74.07, 4.71, 0.7],
+      [-77.04, -12.05, 0.72],
+      [-70.67, -33.45, 0.76],
+      [-58.38, -34.6, 0.88],
+      [-46.63, -23.55, 0.96],
+      [-43.17, -22.91, 0.84],
+      [-38.5, -12.97, 0.62],
+      [-34.88, -8.05, 0.6],
+      [-48.55, -27.59, 0.54],
+      [-66.9, 10.48, 0.62],
+    
+      // Africa & Middle East
+      [31.24, 30.04, 0.94],
+      [29.92, 31.2, 0.68],
+      [3.06, 36.75, 0.62],
+      [-7.59, 33.57, 0.66],
+      [3.38, 6.52, 0.82],
+      [36.82, -1.29, 0.66],
+      [39.27, -6.79, 0.52],
+      [28.05, -26.2, 0.78],
+      [18.42, -33.92, 0.66],
+      [35.21, 31.77, 0.74],
+      [46.72, 24.71, 0.8],
+      [55.27, 25.2, 0.92],
+      [51.39, 35.69, 0.82],
+      [44.37, 33.31, 0.7],
+      [32.86, 39.93, 0.65],
+    
+      // Asia
+      [72.88, 19.08, 0.96],
+      [77.21, 28.61, 0.96],
+      [77.59, 12.97, 0.82],
+      [88.36, 22.57, 0.84],
+      [80.27, 13.08, 0.76],
+      [72.83, 21.17, 0.64],
+      [67.0, 24.86, 0.78],
+      [74.36, 31.52, 0.74],
+      [100.5, 13.76, 0.84],
+      [106.63, 10.82, 0.72],
+      [103.82, 1.35, 0.92],
+      [101.69, 3.14, 0.7],
+      [106.85, -6.21, 0.84],
+      [120.98, 14.6, 0.78],
+      [114.17, 22.32, 0.94],
+      [113.26, 23.13, 0.88],
+      [121.47, 31.23, 0.98],
+      [116.41, 39.9, 0.96],
+      [117.2, 39.13, 0.74],
+      [120.16, 30.27, 0.76],
+      [104.07, 30.57, 0.76],
+      [106.55, 29.56, 0.72],
+      [114.3, 30.59, 0.74],
+      [121.56, 25.03, 0.84],
+      [126.98, 37.57, 0.94],
+      [129.08, 35.18, 0.72],
+      [139.65, 35.68, 1.0],
+      [135.5, 34.69, 0.86],
+      [136.91, 35.18, 0.74],
+      [130.4, 33.59, 0.66],
+      [141.35, 43.06, 0.6],
+      [82.93, 55.0, 0.56],
+      [104.3, 52.29, 0.45],
+      [131.89, 43.12, 0.52],
+    
+      // Oceania
+      [151.21, -33.87, 0.9],
+      [144.96, -37.81, 0.78],
+      [153.03, -27.47, 0.68],
+      [115.86, -31.95, 0.64],
+      [138.6, -34.93, 0.58],
+      [174.76, -36.85, 0.72],
+      [174.78, -41.29, 0.52],
+    ];
+    
+    const DEG_TO_RAD = Math.PI / 180;
+    const RAD_TO_DEG = 180 / Math.PI;
+    const EARTH_RADIUS_KM = 6371;
+    
+    /**
+     * Convert geographic latitude / longitude (degrees) to right-handed 3D unit sphere coordinates.
+     * +Y = North Pole (90°N)
+     * +X = Equator, Prime Meridian (0°N, 0°E)
+     * +Z = Equator, 90°W (so viewed from +X looking toward origin, East is right)
+     */
+    function latLonToVec3(latDeg, lonDeg, radius = 1) {
+      const lat = latDeg * DEG_TO_RAD;
+      const lon = lonDeg * DEG_TO_RAD;
+      const cosLat = Math.cos(lat);
+      return {
+        x: radius * cosLat * Math.cos(lon),
+        y: radius * Math.sin(lat),
+        z: -radius * cosLat * Math.sin(lon),
+      };
     }
-    const lt = Math.max(0, Math.min(1, (td - a) / legLengths[idx]));
-    trail.push({
-      ...slerpLatLon(FLIGHT_ROUTE[idx], FLIGHT_ROUTE[idx + 1], lt),
-      age: i / trailSamples,
-    });
-  }
-
-  // Approximate remaining distance back to North Pole
-  const distToNpwsKm = Math.round(greatCircleDistanceKm(pos, NPWS_HQ));
-
-  // Nearest active waypoint for UI display
-  const activeWaypoint = legT < 0.35 ? from : to;
-  const nextWaypointIndex = legIndex + 1;
-
-  return {
-    lat: pos.lat,
-    lon: pos.lon,
-    headingDeg,
-    altitudeFt,
-    speedMach,
-    cloudCover,
-    tempC,
-    progress,
-    legIndex,
-    legT,
-    from,
-    to,
-    activeWaypoint,
-    nextWaypointIndex,
-    trail,
-    distToNpwsKm,
-    presentsDeliveredM: Math.round(128 + progress * 2140),
-  };
-}
-
-/**
- * Compute CogniSAT-6 (CS6) Sun-synchronous Low Earth Orbit state.
- * Inclination: 97.4° (polar SSO), altitude ~506 km, period ~5676 s (94.6 min).
- * Includes an optional RAAN / phase offset so jumping to a target can showcase a live pass.
- */
-function computeCS6State(simTimeSec, { phaseOffsetRad = 0, raanOffsetDeg = 0 } = {}) {
-  const ORBIT_PERIOD_SEC = 5676;
-  const INCLINATION_RAD = 97.4 * DEG_TO_RAD;
-  const EARTH_ROT_DEG_PER_SEC = 360 / 86164; // sidereal day
-
-  const meanAnomaly = (simTimeSec / ORBIT_PERIOD_SEC) * Math.PI * 2 + phaseOffsetRad;
-  const raanDeg = normalizeLon(18 + raanOffsetDeg - simTimeSec * EARTH_ROT_DEG_PER_SEC);
-  const raanRad = raanDeg * DEG_TO_RAD;
-
-  // Position in ECI frame converted directly to rotating Earth frame
-  const cosU = Math.cos(meanAnomaly);
-  const sinU = Math.sin(meanAnomaly);
-  const cosI = Math.cos(INCLINATION_RAD);
-  const sinI = Math.sin(INCLINATION_RAD);
-
-  const sinLat = sinI * sinU;
-  const lat = Math.asin(Math.max(-1, Math.min(1, sinLat))) * RAD_TO_DEG;
-  const lon = normalizeLon(Math.atan2(cosI * sinU, cosU) * RAD_TO_DEG + raanRad * RAD_TO_DEG);
-
-  // Subtle realistic orbital altitude variation (perigee/apogee eccentricity)
-  const altitudeKm = Number((504.2 + Math.sin(meanAnomaly) * 6.8 + Math.cos(meanAnomaly * 2) * 1.1).toFixed(1));
-  const velocityKms = Number((7.61 - (altitudeKm - 504) * 0.0012).toFixed(2));
-
-  // Build full orbit ring for 3D globe rendering (in current Earth-fixed frame)
-  const orbitRing = [];
-  const samples = 128;
-  for (let i = 0; i <= samples; i++) {
-    const u = (i / samples) * Math.PI * 2;
-    const sLat = Math.asin(Math.max(-1, Math.min(1, sinI * Math.sin(u)))) * RAD_TO_DEG;
-    const sLon = normalizeLon(Math.atan2(cosI * Math.sin(u), Math.cos(u)) * RAD_TO_DEG + raanDeg);
-    orbitRing.push({ lat: sLat, lon: sLon });
-  }
-
-  // Ground swath half-angle on Earth surface (degrees).
-  // Represents CS6 wide-area agile hyperspectral + optical acquisition footprint.
-  const swathRadiusDeg = 22.5;
-  const agileTrackingRadiusDeg = 35.0;
-
-  return {
-    lat,
-    lon,
-    altitudeKm,
-    velocityKms,
-    inclinationDeg: 97.4,
-    periodMin: 94.6,
-    orbitNumber: 1042 + Math.floor((simTimeSec + 4200) / ORBIT_PERIOD_SEC),
-    orbitRing,
-    swathRadiusDeg,
-    agileTrackingRadiusDeg,
-    phaseRad: meanAnomaly,
-    raanDeg,
-  };
-}
-
-/**
- * Compute phase & RAAN offsets that place CS6 on a dramatic polar pass directly near a target lat/lon.
- */
-function computeAlignedOrbitOffsets(targetLat, targetLon, simTimeSec) {
-  const ORBIT_PERIOD_SEC = 5676;
-  const INCLINATION_RAD = 97.4 * DEG_TO_RAD;
-  const EARTH_ROT_DEG_PER_SEC = 360 / 86164;
-
-  // Choose ascending branch phase u such that sin(u) = sin(targetLat) / sin(inc)
-  const ratio = Math.max(-0.98, Math.min(0.98, Math.sin(targetLat * DEG_TO_RAD) / Math.sin(INCLINATION_RAD)));
-  const u = Math.asin(ratio);
-  const currentU = (simTimeSec / ORBIT_PERIOD_SEC) * Math.PI * 2;
-  const phaseOffsetRad = u - currentU;
-
-  // Compute satellite lon delta from RAAN at u, then solve RAAN to place slightly east/west for cinematic cone angle
-  const relLonDeg = Math.atan2(Math.cos(INCLINATION_RAD) * Math.sin(u), Math.cos(u)) * RAD_TO_DEG;
-  const desiredLon = normalizeLon(targetLon + 7.5); // Slight offset so conical swath & lock beam read in 3D!
-  const desiredRaan = normalizeLon(desiredLon - relLonDeg);
-  const raanOffsetDeg = desiredRaan - (18 - simTimeSec * EARTH_ROT_DEG_PER_SEC);
-
-  return { phaseOffsetRad, raanOffsetDeg };
-}
-
-/**
- * Evaluate link status between CS6, Santa's sleigh, and North Pole Weather Station (NPWS-HQ).
- */
-function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
-  const sepDeg = greatCircleDistanceDeg(cs6, sleigh);
-  const sepKm = Math.round(greatCircleDistanceKm(cs6, sleigh));
-  const npwsSepDeg = greatCircleDistanceDeg(cs6, NPWS_HQ);
-  const npwsSepKm = Math.round(greatCircleDistanceKm(cs6, NPWS_HQ));
-
-  const inCoreSwath = sepDeg <= cs6.swathRadiusDeg;
-  const inAgileCone = sepDeg <= cs6.agileTrackingRadiusDeg;
-  const locked = inAgileCone;
-
-  // Confidence decays smoothly from ~99.2% at nadir to ~88.5% at edge of agile cone
-  let confidence = 0;
-  if (locked) {
-    const norm = sepDeg / cs6.agileTrackingRadiusDeg;
-    confidence = Math.max(
-      87.2,
-      Math.min(99.6, 99.1 - norm * norm * 8.4 + Math.sin(simTimeSec * 1.9) * 0.45)
-    );
-  } else {
-    confidence = Math.max(12, 42 - (sepDeg - cs6.agileTrackingRadiusDeg) * 0.4);
-  }
-
-  // Approximate off-nadir gimbal slew angle
-  const offNadirDeg = Number(Math.min(54, sepDeg * 1.15).toFixed(1));
-
-  // Simulated edge AI processing latency onboard CS6 (Intel Movidius Myriad X / CS6 VPU)
-  const edgeLatencyMs = locked
-    ? Math.round(13 + Math.abs(Math.sin(simTimeSec * 1.3)) * 3.5 + (sleigh.cloudCover > 60 ? 2 : 0))
-    : Math.round(19 + Math.abs(Math.cos(simTimeSec * 0.9)) * 4);
-
-  // Downlink bandwidth savings: raw hyperspectral cube (~184 MB/frame) vs edge JSON alert (~1.4 KB)
-  const rawFrameMb = 184.0;
-  const alertKb = locked ? 1.42 : 0.68;
-  const bandwidthSavingsPct = Number(((1 - alertKb / (rawFrameMb * 1024)) * 100).toFixed(3));
-
-  // S-band signal strength bars (1..5) based on distance to NPWS-HQ relay
-  const npwsSignalDbm = Math.round(-72 - Math.min(28, npwsSepDeg * 0.16) + Math.sin(simTimeSec * 0.7) * 1.5);
-  const signalBars = npwsSepDeg < 55 ? 5 : npwsSepDeg < 90 ? 4 : npwsSepDeg < 130 ? 3 : 2;
-
-  return {
-    locked,
-    lockMode: inCoreSwath ? 'TARGET LOCKED' : inAgileCone ? 'SLEW LOCK' : 'ACQUIRING',
-    sepDeg: Number(sepDeg.toFixed(1)),
-    sepKm,
-    offNadirDeg,
-    confidence: Number(confidence.toFixed(1)),
-    reindeerCount: locked ? 9 : 0,
-    edgeLatencyMs,
-    rawFrameMb,
-    alertKb,
-    bandwidthSavingsPct,
-    npwsSepDeg: Number(npwsSepDeg.toFixed(1)),
-    npwsSepKm,
-    npwsRelayActive: true, // Polar relay mesh keeps NPWS-HQ link continuous
-    npwsSignalDbm,
-    signalBars,
-  };
-}
+    
+    function vec3ToLatLon(v) {
+      const len = Math.hypot(v.x, v.y, v.z) || 1;
+      const nx = v.x / len;
+      const ny = Math.max(-1, Math.min(1, v.y / len));
+      const nz = v.z / len;
+      const lat = Math.asin(ny) * RAD_TO_DEG;
+      const lon = Math.atan2(-nz, nx) * RAD_TO_DEG;
+      return { lat, lon };
+    }
+    
+    function normalizeLon(lon) {
+      let l = lon;
+      while (l > 180) l -= 360;
+      while (l < -180) l += 360;
+      return l;
+    }
+    
+    function greatCircleDistanceRad(a, b) {
+      const va = latLonToVec3(a.lat, a.lon, 1);
+      const vb = latLonToVec3(b.lat, b.lon, 1);
+      const dot = Math.max(-1, Math.min(1, va.x * vb.x + va.y * vb.y + va.z * vb.z));
+      return Math.acos(dot);
+    }
+    
+    function greatCircleDistanceDeg(a, b) {
+      return greatCircleDistanceRad(a, b) * RAD_TO_DEG;
+    }
+    
+    function greatCircleDistanceKm(a, b) {
+      return greatCircleDistanceRad(a, b) * EARTH_RADIUS_KM;
+    }
+    
+    /**
+     * True spherical linear interpolation between two lat/lon points.
+     */
+    function slerpLatLon(a, b, t) {
+      const va = latLonToVec3(a.lat, a.lon, 1);
+      const vb = latLonToVec3(b.lat, b.lon, 1);
+      const dot = Math.max(-1, Math.min(1, va.x * vb.x + va.y * vb.y + va.z * vb.z));
+      const omega = Math.acos(dot);
+    
+      if (omega < 1e-5) {
+        return {
+          lat: a.lat + (b.lat - a.lat) * t,
+          lon: a.lon + (b.lon - a.lon) * t,
+        };
+      }
+    
+      const sinOmega = Math.sin(omega);
+      const wa = Math.sin((1 - t) * omega) / sinOmega;
+      const wb = Math.sin(t * omega) / sinOmega;
+    
+      return vec3ToLatLon({
+        x: wa * va.x + wb * vb.x,
+        y: wa * va.y + wb * vb.y,
+        z: wa * va.z + wb * vb.z,
+      });
+    }
+    
+    function computeBearingDeg(from, to) {
+      const φ1 = from.lat * DEG_TO_RAD;
+      const φ2 = to.lat * DEG_TO_RAD;
+      const Δλ = (to.lon - from.lon) * DEG_TO_RAD;
+      const y = Math.sin(Δλ) * Math.cos(φ2);
+      const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+      return (Math.atan2(y, x) * RAD_TO_DEG + 360) % 360;
+    }
+    
+    function formatLat(lat) {
+      const clamped = Math.max(-90, Math.min(90, lat));
+      const dir = clamped >= 0 ? 'N' : 'S';
+      return `${Math.abs(clamped).toFixed(2)}°${dir}`;
+    }
+    
+    function formatLon(lon) {
+      const n = normalizeLon(lon);
+      const dir = n >= 0 ? 'E' : 'W';
+      return `${Math.abs(n).toFixed(2)}°${dir}`;
+    }
+    
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+    
+    function formatClockHHMM(hr) {
+      const wrapped = ((hr % 24) + 24) % 24;
+      let totalMin = Math.round(wrapped * 60) % (24 * 60);
+      const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
+      const mm = String(totalMin % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+    
+    // Precompute cumulative great-circle distances along Santa's route with gentle floor so city hops stay legible
+    const legLengths = [];
+    let totalRouteRad = 0;
+    for (let i = 0; i < FLIGHT_ROUTE.length - 1; i++) {
+      const d = Math.max(0.024, greatCircleDistanceRad(FLIGHT_ROUTE[i], FLIGHT_ROUTE[i + 1]));
+      legLengths.push(d);
+      totalRouteRad += d;
+    }
+    
+    function getWaypointProgress(waypointId) {
+      let dist = 0;
+      for (let i = 0; i < FLIGHT_ROUTE.length; i++) {
+        if (FLIGHT_ROUTE[i].id === waypointId) {
+          return dist / totalRouteRad;
+        }
+        if (i < legLengths.length) dist += legLengths[i];
+      }
+      return 0;
+    }
+    
+    /**
+     * Convert a Date to normalized route progress matching Santa's live CET time-of-day
+     * position along the UTC+13 -> UTC-9 schedule (Dec 24 11:00 UTC / 12:00 CET start).
+     */
+    function getProgressForCurrentCET(date = new Date()) {
+      const utcHrNow =
+        date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600;
+      const relHr = ((utcHrNow - MISSION_START_UTC_HOUR) % 24 + 24) % 24;
+      const maxHr = FLIGHT_ROUTE[FLIGHT_ROUTE.length - 1].targetUtcHr ?? 23.08;
+    
+      if (relHr >= maxHr) {
+        return 0.999;
+      }
+    
+      let acc = 0;
+      for (let i = 0; i < FLIGHT_ROUTE.length - 1; i++) {
+        const t0 = FLIGHT_ROUTE[i].targetUtcHr ?? 0;
+        const t1 = FLIGHT_ROUTE[i + 1].targetUtcHr ?? maxHr;
+        if (relHr >= t0 && relHr <= t1) {
+          const span = Math.max(1e-5, t1 - t0);
+          const legT = (relHr - t0) / span;
+          return (acc + legLengths[i] * legT) / totalRouteRad;
+        }
+        acc += legLengths[i];
+      }
+      return 0;
+    }
+    
+    function formatCetTime(date = new Date()) {
+      const cet = new Date(date.getTime() + 3600 * 1000); // CET = UTC+1 in December
+      const h = String(cet.getUTCHours()).padStart(2, '0');
+      const m = String(cet.getUTCMinutes()).padStart(2, '0');
+      const s = String(cet.getUTCSeconds()).padStart(2, '0');
+      return `${h}:${m}:${s} CET`;
+    }
+    
+    /**
+     * Compute Santa's sleigh position and telemetry from normalized route progress [0, 1).
+     */
+    function computeSleighState(rawProgress) {
+      const progress = ((rawProgress % 1) + 1) % 1;
+      const targetDist = progress * totalRouteRad;
+    
+      let acc = 0;
+      let legIndex = 0;
+      for (let i = 0; i < legLengths.length; i++) {
+        if (targetDist <= acc + legLengths[i] || i === legLengths.length - 1) {
+          legIndex = i;
+          break;
+        }
+        acc += legLengths[i];
+      }
+    
+      const from = FLIGHT_ROUTE[legIndex];
+      const to = FLIGHT_ROUTE[legIndex + 1];
+      const legT = Math.max(0, Math.min(1, (targetDist - acc) / legLengths[legIndex]));
+    
+      const pos = slerpLatLon(from, to, legT);
+      const nextLook = slerpLatLon(from, to, Math.min(1, legT + 0.04));
+      const headingDeg = computeBearingDeg(pos, nextLook);
+    
+      // Subtle realistic oscillation so telemetry always feels alive
+      const altitudeFt = Math.round(
+        lerp(from.altitudeFt, to.altitudeFt, legT) + Math.sin(progress * Math.PI * 46) * 420
+      );
+      const speedMach = Number(
+        (lerp(from.speedMach, to.speedMach, legT) + Math.cos(progress * Math.PI * 38) * 0.14).toFixed(2)
+      );
+      const cloudCover = Math.round(
+        Math.max(4, Math.min(96, lerp(from.cloudCover, to.cloudCover, legT)))
+      );
+      const tempC = Math.round(lerp(from.tempC, to.tempC, legT));
+    
+      // Build glowing recent trail (~11% of route behind Santa so multi-city loops read crisply)
+      const trail = [];
+      const trailSamples = 72;
+      const trailSpan = 0.11;
+      for (let i = trailSamples; i >= 0; i--) {
+        const tp = progress - (i / trailSamples) * trailSpan;
+        if (tp < 0) continue;
+        const td = tp * totalRouteRad;
+        let a = 0;
+        let idx = 0;
+        for (let j = 0; j < legLengths.length; j++) {
+          if (td <= a + legLengths[j] || j === legLengths.length - 1) {
+            idx = j;
+            break;
+          }
+          a += legLengths[j];
+        }
+        const lt = Math.max(0, Math.min(1, (td - a) / legLengths[idx]));
+        trail.push({
+          ...slerpLatLon(FLIGHT_ROUTE[idx], FLIGHT_ROUTE[idx + 1], lt),
+          age: i / trailSamples,
+        });
+      }
+    
+      // Approximate remaining distance back to North Pole
+      const distToNpwsKm = Math.round(greatCircleDistanceKm(pos, NPWS_HQ));
+    
+      // Nearest active waypoint for UI display
+      const activeWaypoint = legT < 0.35 ? from : to;
+      const nextWaypointIndex = legIndex + 1;
+    
+      // Interpolated Christmas Eve mission UTC hour & local city time (guaranteed 00:00-05:00 at every city!)
+      const simUtcRelHr = lerp(from.targetUtcHr ?? 0, to.targetUtcHr ?? 0, legT);
+      const activeTzOffsetHrs = activeWaypoint.tzOffsetHrs ?? 0;
+      const activeTzLabel = activeWaypoint.tzLabel || 'UTC+0';
+      const localHr = (MISSION_START_UTC_HOUR + simUtcRelHr + activeTzOffsetHrs + 24) % 24;
+      const isPolar =
+        activeWaypoint.id === 'north-pole-start' || activeWaypoint.id === 'north-pole-return';
+      const inDeliveryWindow = !isPolar && localHr >= 0 && localHr < 5;
+      const localTimeStr = formatClockHHMM(localHr);
+      const missionUtcDay = MISSION_START_UTC_HOUR + simUtcRelHr >= 24 ? 'DEC 25' : 'DEC 24';
+      const missionUtcStr = `${missionUtcDay} ${formatClockHHMM(MISSION_START_UTC_HOUR + simUtcRelHr)} UTC`;
+    
+      return {
+        lat: pos.lat,
+        lon: pos.lon,
+        headingDeg,
+        altitudeFt,
+        speedMach,
+        cloudCover,
+        tempC,
+        progress,
+        legIndex,
+        legT,
+        from,
+        to,
+        activeWaypoint,
+        nextWaypointIndex,
+        trail,
+        distToNpwsKm,
+        presentsDeliveredM: Math.round(128 + progress * 2140),
+        localTimeStr,
+        activeTzLabel,
+        inDeliveryWindow,
+        isPolar,
+        missionUtcStr,
+      };
+    }
+    
+    const CS6_CONSTELLATION = [
+      { id: 'CS6-01', raanOffsetDeg: 0, phaseOffsetRad: 0, inclinationDeg: 97.4, altBiasKm: 0.0 },
+      { id: 'CS6-02', raanOffsetDeg: 60, phaseOffsetRad: 1.05, inclinationDeg: 97.4, altBiasKm: 4.2 },
+      { id: 'CS6-03', raanOffsetDeg: 120, phaseOffsetRad: 2.09, inclinationDeg: 97.4, altBiasKm: -3.5 },
+      { id: 'CS6-04', raanOffsetDeg: -60, phaseOffsetRad: 3.14, inclinationDeg: 86.5, altBiasKm: 6.1 },
+      { id: 'CS6-05', raanOffsetDeg: -120, phaseOffsetRad: 4.19, inclinationDeg: 72.0, altBiasKm: -1.8 },
+      { id: 'CS6-06', raanOffsetDeg: 180, phaseOffsetRad: 5.24, inclinationDeg: 55.0, altBiasKm: 2.7 },
+    ];
+    
+    /**
+     * Compute a CogniSAT-6 (CS6) Low Earth Orbit state.
+     * Default inclination: 97.4° (polar SSO), altitude ~506 km, period ~5676 s (94.6 min).
+     */
+    function computeCS6State(
+      simTimeSec,
+      {
+        id = 'CS6-01',
+        phaseOffsetRad = 0,
+        raanOffsetDeg = 0,
+        inclinationDeg = 97.4,
+        altBiasKm = 0,
+      } = {}
+    ) {
+      const ORBIT_PERIOD_SEC = 5676;
+      const INCLINATION_RAD = inclinationDeg * DEG_TO_RAD;
+      const EARTH_ROT_DEG_PER_SEC = 360 / 86164; // sidereal day
+    
+      const meanAnomaly = (simTimeSec / ORBIT_PERIOD_SEC) * Math.PI * 2 + phaseOffsetRad;
+      const raanDeg = normalizeLon(18 + raanOffsetDeg - simTimeSec * EARTH_ROT_DEG_PER_SEC);
+      const raanRad = raanDeg * DEG_TO_RAD;
+    
+      // Position in ECI frame converted directly to rotating Earth frame
+      const cosU = Math.cos(meanAnomaly);
+      const sinU = Math.sin(meanAnomaly);
+      const cosI = Math.cos(INCLINATION_RAD);
+      const sinI = Math.sin(INCLINATION_RAD);
+    
+      const sinLat = sinI * sinU;
+      const lat = Math.asin(Math.max(-1, Math.min(1, sinLat))) * RAD_TO_DEG;
+      const lon = normalizeLon(Math.atan2(cosI * sinU, cosU) * RAD_TO_DEG + raanRad * RAD_TO_DEG);
+    
+      // Subtle realistic orbital altitude variation (perigee/apogee eccentricity)
+      const altitudeKm = Number(
+        (504.2 + altBiasKm + Math.sin(meanAnomaly) * 6.8 + Math.cos(meanAnomaly * 2) * 1.1).toFixed(1)
+      );
+      const velocityKms = Number((7.61 - (altitudeKm - 504) * 0.0012).toFixed(2));
+    
+      // Build full orbit ring for 3D globe rendering (in current Earth-fixed frame)
+      const orbitRing = [];
+      const samples = 96;
+      for (let i = 0; i <= samples; i++) {
+        const u = (i / samples) * Math.PI * 2;
+        const sLat = Math.asin(Math.max(-1, Math.min(1, sinI * Math.sin(u)))) * RAD_TO_DEG;
+        const sLon = normalizeLon(Math.atan2(cosI * Math.sin(u), Math.cos(u)) * RAD_TO_DEG + raanDeg);
+        orbitRing.push({ lat: sLat, lon: sLon });
+      }
+    
+      // Ground swath half-angle on Earth surface (degrees).
+      // Represents CS6 wide-area agile hyperspectral + optical acquisition footprint.
+      const swathRadiusDeg = 22.5;
+      const agileTrackingRadiusDeg = 35.0;
+    
+      return {
+        id,
+        lat,
+        lon,
+        altitudeKm,
+        velocityKms,
+        inclinationDeg,
+        periodMin: 94.6,
+        orbitNumber: 1042 + Math.floor((simTimeSec + 4200) / ORBIT_PERIOD_SEC),
+        orbitRing,
+        swathRadiusDeg,
+        agileTrackingRadiusDeg,
+        phaseRad: meanAnomaly,
+        raanDeg,
+      };
+    }
+    
+    /**
+     * Compute all 6 satellites in the CS6 constellation.
+     * baseOffsets (from ALIGN CS6) shifts the primary CS6-01 plane while keeping relative constellation spacing.
+     */
+    function computeConstellationState(simTimeSec, baseOffsets = {}) {
+      const baseRaan = baseOffsets.raanOffsetDeg ?? 0;
+      const basePhase = baseOffsets.phaseOffsetRad ?? 0;
+      return CS6_CONSTELLATION.map((cfg) =>
+        computeCS6State(simTimeSec, {
+          id: cfg.id,
+          raanOffsetDeg: cfg.raanOffsetDeg + baseRaan,
+          phaseOffsetRad: cfg.phaseOffsetRad + basePhase,
+          inclinationDeg: cfg.inclinationDeg,
+          altBiasKm: cfg.altBiasKm,
+        })
+      );
+    }
+    
+    /**
+     * Compute phase & RAAN offsets that place CS6 on a dramatic polar pass directly near a target lat/lon.
+     */
+    function computeAlignedOrbitOffsets(targetLat, targetLon, simTimeSec) {
+      const ORBIT_PERIOD_SEC = 5676;
+      const INCLINATION_RAD = 97.4 * DEG_TO_RAD;
+      const EARTH_ROT_DEG_PER_SEC = 360 / 86164;
+    
+      // Choose ascending branch phase u such that sin(u) = sin(targetLat) / sin(inc)
+      const ratio = Math.max(-0.98, Math.min(0.98, Math.sin(targetLat * DEG_TO_RAD) / Math.sin(INCLINATION_RAD)));
+      const u = Math.asin(ratio);
+      const currentU = (simTimeSec / ORBIT_PERIOD_SEC) * Math.PI * 2;
+      const phaseOffsetRad = u - currentU;
+    
+      // Compute satellite lon delta from RAAN at u, then solve RAAN to place slightly east/west for cinematic cone angle
+      const relLonDeg = Math.atan2(Math.cos(INCLINATION_RAD) * Math.sin(u), Math.cos(u)) * RAD_TO_DEG;
+      const desiredLon = normalizeLon(targetLon + 7.5); // Slight offset so conical swath & lock beam read in 3D!
+      const desiredRaan = normalizeLon(desiredLon - relLonDeg);
+      const raanOffsetDeg = desiredRaan - (18 - simTimeSec * EARTH_ROT_DEG_PER_SEC);
+    
+      return { phaseOffsetRad, raanOffsetDeg };
+    }
+    
+    /**
+     * Evaluate link status between CS6, Santa's sleigh, and North Pole Weather Station (NPWS-HQ).
+     */
+    function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
+      const sepDeg = greatCircleDistanceDeg(cs6, sleigh);
+      const sepKm = Math.round(greatCircleDistanceKm(cs6, sleigh));
+      const npwsSepDeg = greatCircleDistanceDeg(cs6, NPWS_HQ);
+      const npwsSepKm = Math.round(greatCircleDistanceKm(cs6, NPWS_HQ));
+    
+      const inCoreSwath = sepDeg <= cs6.swathRadiusDeg;
+      const inAgileCone = sepDeg <= cs6.agileTrackingRadiusDeg;
+      const locked = inAgileCone;
+    
+      // Confidence decays smoothly from ~99.2% at nadir to ~88.5% at edge of agile cone
+      let confidence = 0;
+      if (locked) {
+        const norm = sepDeg / cs6.agileTrackingRadiusDeg;
+        confidence = Math.max(
+          87.2,
+          Math.min(99.6, 99.1 - norm * norm * 8.4 + Math.sin(simTimeSec * 1.9) * 0.45)
+        );
+      } else {
+        confidence = Math.max(12, 42 - (sepDeg - cs6.agileTrackingRadiusDeg) * 0.4);
+      }
+    
+      // Approximate off-nadir gimbal slew angle
+      const offNadirDeg = Number(Math.min(54, sepDeg * 1.15).toFixed(1));
+    
+      // Simulated edge AI processing latency onboard CS6 (Intel Movidius Myriad X / CS6 VPU)
+      const edgeLatencyMs = locked
+        ? Math.round(13 + Math.abs(Math.sin(simTimeSec * 1.3)) * 3.5 + (sleigh.cloudCover > 60 ? 2 : 0))
+        : Math.round(19 + Math.abs(Math.cos(simTimeSec * 0.9)) * 4);
+    
+      // Downlink bandwidth savings: raw hyperspectral cube (~184 MB/frame) vs edge JSON alert (~1.4 KB)
+      const rawFrameMb = 184.0;
+      const alertKb = locked ? 1.42 : 0.68;
+      const bandwidthSavingsPct = Number(((1 - alertKb / (rawFrameMb * 1024)) * 100).toFixed(3));
+    
+      // S-band signal strength bars (1..5) based on distance to NPWS-HQ relay
+      const npwsSignalDbm = Math.round(-72 - Math.min(28, npwsSepDeg * 0.16) + Math.sin(simTimeSec * 0.7) * 1.5);
+      const signalBars = npwsSepDeg < 55 ? 5 : npwsSepDeg < 90 ? 4 : npwsSepDeg < 130 ? 3 : 2;
+    
+      return {
+        satId: cs6.id || 'CS6-01',
+        locked,
+        lockMode: inCoreSwath ? 'TARGET LOCKED' : inAgileCone ? 'SLEW LOCK' : 'ACQUIRING',
+        sepDeg: Number(sepDeg.toFixed(1)),
+        sepKm,
+        offNadirDeg,
+        confidence: Number(confidence.toFixed(1)),
+        reindeerCount: locked ? 9 : 0,
+        edgeLatencyMs,
+        rawFrameMb,
+        alertKb,
+        bandwidthSavingsPct,
+        npwsSepDeg: Number(npwsSepDeg.toFixed(1)),
+        npwsSepKm,
+        npwsRelayActive: true, // Polar relay mesh keeps NPWS-HQ link continuous
+        npwsSignalDbm,
+        signalBars,
+      };
+    }
+    
+    /**
+     * Evaluate tracking links across the 6-satellite CS6 constellation and select the best satellite
+     * (closest satellite to Santa's sleigh) for primary edge-AI lock & NPWS-HQ telemetry relay.
+     */
+    function evaluateConstellationTracking(satellites, sleigh, simTimeSec) {
+      const evaluated = satellites.map((sat) => ({
+        sat,
+        link: evaluateTrackingLink(sat, sleigh, simTimeSec),
+      }));
+    
+      let best = evaluated[0];
+      for (let i = 1; i < evaluated.length; i++) {
+        if (evaluated[i].link.sepDeg < best.link.sepDeg) {
+          best = evaluated[i];
+        }
+      }
+    
+      const lockedItems = evaluated.filter((item) => item.link.locked);
+      const activeLink = {
+        ...best.link,
+        activeSatId: best.sat.id,
+        lockedCount: lockedItems.length,
+        totalSats: evaluated.length,
+        lockedSatIds: lockedItems.map((item) => item.sat.id),
+      };
+    
+      return {
+        activeSat: best.sat,
+        activeLink,
+        constellation: evaluated,
+      };
+    }
 
     // ===== 2. App State =====
-    const ROUTE_DURATION_SEC = 720;
+    const ROUTE_DURATION_SEC = 86400;
     const MAX_LOGS = 80;
-    const startProgress = Math.max(0, getWaypointProgress('dublin') - 0.008);
+    const startProgress = getProgressForCurrentCET(new Date());
     const initSleigh = computeSleighState(startProgress);
     const initOffsets = computeAlignedOrbitOffsets(initSleigh.lat, initSleigh.lon, 0);
-    const initCs6 = computeCS6State(0, initOffsets);
-    const initLink = evaluateTrackingLink(initCs6, initSleigh, 0);
+    const initSats = computeConstellationState(0, initOffsets);
+    const initEval = evaluateConstellationTracking(initSats, initSleigh, 0);
+    const initCs6 = initEval.activeSat;
+    const initLink = initEval.activeLink;
 
     let simState = {
       simTimeSec: 0,
@@ -1508,6 +3098,7 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
       sleigh: initSleigh,
       cs6: initCs6,
       link: initLink,
+      constellation: initEval.constellation,
     };
     let speed = 1;
     let isPaused = false;
@@ -1518,12 +3109,13 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
     let lastLogMs = 0;
     let lastLeg = initSleigh.legIndex;
     let lastLock = initLink.locked;
+    let lastSatId = initCs6.id;
     const wallStart = Date.now();
     const logs = [];
 
     const cam = {
-      lat: 56, lon: -8, zoom: 1.15,
-      targetLat: 56, targetLon: -8, targetZoom: 1.15,
+      lat: Math.max(-72, Math.min(80, initSleigh.lat * 0.85 + 6)), lon: initSleigh.lon, zoom: 1.12,
+      targetLat: Math.max(-72, Math.min(80, initSleigh.lat * 0.85 + 6)), targetLon: initSleigh.lon, targetZoom: 1.12,
       dragging: false, lastX: 0, lastY: 0,
     };
 
@@ -1567,8 +3159,8 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
     }
 
     // Seed initial packets
-    pushLog('CS6_EDGE_AI', `CogniSAT-6 SSO link acquired (Orbit #${initCs6.orbitNumber}, Alt ${initCs6.altitudeKm} km). Edge VPU online.`, { orbit: initCs6.orbitNumber, alt_km: initCs6.altitudeKm, status: 'NOMINAL' });
-    pushLog('TARGET_LOCK', `Target locked approaching ${initSleigh.to.name}. Speed: Mach ${initSleigh.speedMach.toFixed(1)}. Cloud cover: ${initSleigh.cloudCover}% (Penetrated via AI filtering).`, { obj: 'SLEIGH_01', conf: initLink.confidence, reindeer: 9, mach: initSleigh.speedMach });
+    pushLog('CS6_EDGE_AI', `Synced to live ${formatCetTime()} time-of-day (${initSleigh.missionUtcStr}). CogniSAT-6 SSO link acquired (Orbit #${initCs6.orbitNumber}, Alt ${initCs6.altitudeKm} km).`, { cet: formatCetTime(), mission_utc: initSleigh.missionUtcStr, orbit: initCs6.orbitNumber, alt_km: initCs6.altitudeKm, status: 'NOMINAL' });
+    pushLog('TARGET_LOCK', `Target locked en route ${initSleigh.from.name} → ${initSleigh.to.name} (${initSleigh.localTimeStr} local, ${initSleigh.activeTzLabel}). Speed: Mach ${initSleigh.speedMach.toFixed(1)}.`, { obj: 'SLEIGH_01', from: initSleigh.from.id, to: initSleigh.to.id, local_time: initSleigh.localTimeStr, conf: initLink.confidence, reindeer: 9 });
     pushLog('NPWS_HQ', `Packet ACK (${initLink.alertKb} KB JSON, ${initLink.bandwidthSavingsPct.toFixed(3)}% BW saved). ${initSleigh.to.npwsAction}`, { ack: true, bw_saved_pct: initLink.bandwidthSavingsPct, latency_ms: initLink.edgeLatencyMs });
 
     // ===== 4. Controls =====
@@ -1578,11 +3170,13 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
       const np = getWaypointProgress(wpId);
       const sl = computeSleighState(np);
       const off = computeAlignedOrbitOffsets(sl.lat, sl.lon, simState.simTimeSec);
-      const c6 = computeCS6State(simState.simTimeSec, off);
-      const lk = evaluateTrackingLink(c6, sl, simState.simTimeSec);
-      simState = { ...simState, routeProgress: np, orbitOffsets: off, sleigh: sl, cs6: c6, link: lk };
+      const sats = computeConstellationState(simState.simTimeSec, off);
+      const ev = evaluateConstellationTracking(sats, sl, simState.simTimeSec);
+      const c6 = ev.activeSat, lk = ev.activeLink;
+      simState = { ...simState, routeProgress: np, orbitOffsets: off, sleigh: sl, cs6: c6, link: lk, constellation: ev.constellation };
       lastLeg = sl.legIndex;
       lastLock = lk.locked;
+      lastSatId = c6.id;
       cam.targetLat = wp.id === 'north-pole-start' ? 74 : Math.max(-72, Math.min(82, sl.lat * 0.9 + 5));
       cam.targetLon = sl.lon;
       cam.targetZoom = wp.id === 'dublin' ? 1.48 : wp.id === 'north-pole-start' ? 1.18 : 1.32;
@@ -1591,6 +3185,24 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
       updateTelemetryUI();
     }
 
+    $('btnSyncCet').addEventListener('click', () => {
+      const now = new Date();
+      const np = getProgressForCurrentCET(now);
+      const sl = computeSleighState(np);
+      const off = computeAlignedOrbitOffsets(sl.lat, sl.lon, simState.simTimeSec);
+      const sats = computeConstellationState(simState.simTimeSec, off);
+      const ev = evaluateConstellationTracking(sats, sl, simState.simTimeSec);
+      const c6 = ev.activeSat, lk = ev.activeLink;
+      simState = { ...simState, routeProgress: np, orbitOffsets: off, sleigh: sl, cs6: c6, link: lk, constellation: ev.constellation };
+      lastLeg = sl.legIndex;
+      lastLock = lk.locked;
+      lastSatId = c6.id;
+      cam.targetLat = Math.max(-72, Math.min(80, sl.lat * 0.85 + 6));
+      cam.targetLon = sl.lon;
+      cam.targetZoom = 1.15;
+      pushLog('TARGET_LOCK', `Synced to live ${formatCetTime(now)}: en route ${sl.from.name} → ${sl.to.name} (${sl.localTimeStr} local, ${sl.activeTzLabel}).`, { cmd: 'SYNC_CET', cet: formatCetTime(now), from: sl.from.id, to: sl.to.id });
+      updateTelemetryUI();
+    });
     $('btnDublin').addEventListener('click', () => jumpTo('dublin'));
     $('btnNorthPole').addEventListener('click', () => jumpTo('north-pole-start'));
     $('btnNextStop').addEventListener('click', () => {
@@ -1599,10 +3211,12 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
     });
     $('btnAlign').addEventListener('click', () => {
       const off = computeAlignedOrbitOffsets(simState.sleigh.lat, simState.sleigh.lon, simState.simTimeSec);
-      const c6 = computeCS6State(simState.simTimeSec, off);
-      const lk = evaluateTrackingLink(c6, simState.sleigh, simState.simTimeSec);
-      simState = { ...simState, orbitOffsets: off, cs6: c6, link: lk };
+      const sats = computeConstellationState(simState.simTimeSec, off);
+      const ev = evaluateConstellationTracking(sats, simState.sleigh, simState.simTimeSec);
+      const c6 = ev.activeSat, lk = ev.activeLink;
+      simState = { ...simState, orbitOffsets: off, cs6: c6, link: lk, constellation: ev.constellation };
       lastLock = lk.locked;
+      lastSatId = c6.id;
       pushLog('CS6_EDGE_AI', `Orbital pass re-aligned above SLEIGH_01 (${simState.sleigh.activeWaypoint.shortName}). Target lock confirmed.`, { cmd: 'ALIGN_CS6', conf: lk.confidence });
       updateTelemetryUI();
     });
@@ -1660,7 +3274,7 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
     });
     const FULL_ROUTE = [];
     for (let i = 0; i < FLIGHT_ROUTE.length - 1; i++) {
-      for (let s = 0; s < 14; s++) FULL_ROUTE.push(slerpLatLon(FLIGHT_ROUTE[i], FLIGHT_ROUTE[i + 1], s / 14));
+      for (let s = 0; s < 8; s++) FULL_ROUTE.push(slerpLatLon(FLIGHT_ROUTE[i], FLIGHT_ROUTE[i + 1], s / 8));
     }
     FULL_ROUTE.push(FLIGHT_ROUTE[FLIGHT_ROUTE.length - 1]);
 
@@ -1755,13 +3369,21 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
       atm.addColorStop(0, 'rgba(0,229,255,0.14)'); atm.addColorStop(0.45, 'rgba(0,140,255,0.16)'); atm.addColorStop(1, 'rgba(0,229,255,0)');
       ctx.fillStyle = atm; ctx.beginPath(); ctx.arc(cx, cy, globeR * 1.24, 0, Math.PI * 2); ctx.fill();
 
-      // Back-hemisphere orbit ring
-      ctx.save(); ctx.beginPath(); let pen = false;
-      for (const pt of simState.cs6.orbitRing) {
-        const p = projPt(pt.lat, pt.lon, 1.14, c, globeR, cx, cy);
-        if (p.z < 0) { pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } else pen = false;
+      // Back-hemisphere orbit rings for all 6 CS6 constellation satellites
+      const constellation = simState.constellation || [{ sat: simState.cs6, link: simState.link }];
+      let pen = false;
+      for (const item of constellation) {
+        const sat = item.sat;
+        const isPrim = sat.id === simState.cs6.id;
+        ctx.save(); ctx.beginPath(); pen = false;
+        for (const pt of sat.orbitRing) {
+          const p = projPt(pt.lat, pt.lon, 1.14, c, globeR, cx, cy);
+          if (p.z < 0) { pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } else pen = false;
+        }
+        ctx.strokeStyle = isPrim ? 'rgba(0,229,255,0.22)' : 'rgba(0,229,255,0.08)';
+        ctx.lineWidth = isPrim ? 1.1 : 0.75;
+        ctx.setLineDash([4, 6]); ctx.stroke(); ctx.restore();
       }
-      ctx.strokeStyle = 'rgba(0,229,255,0.16)'; ctx.setLineDash([4, 6]); ctx.stroke(); ctx.restore();
 
       // Clipped Earth surface
       ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, globeR, 0, Math.PI * 2); ctx.clip();
@@ -1849,19 +3471,31 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
         ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke(); ctx.restore();
       }
 
-      // Footprint on Earth surface
+      // Footprints on Earth surface for all visible CS6 satellites
       const { cs6, sleigh, link } = simState;
-      const fpCenter = link.locked ? slerpLatLon(cs6, sleigh, 0.65) : { lat: cs6.lat, lon: cs6.lon };
-      const fpRadius = link.locked ? 13.5 : cs6.swathRadiusDeg * 0.72;
-      const fpPts = buildFootprint(fpCenter.lat, fpCenter.lon, fpRadius, 40)
-        .map((pt) => projPt(pt.lat, pt.lon, 1.003, c, globeR, cx, cy)).filter((p) => p.z > 0.02);
-      if (fpPts.length > 3) {
-        ctx.save(); ctx.beginPath();
-        fpPts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-        ctx.closePath();
-        ctx.fillStyle = link.locked ? 'rgba(255,59,92,0.14)' : 'rgba(0,229,255,0.12)'; ctx.fill();
-        ctx.strokeStyle = link.locked ? 'rgba(255,59,92,0.75)' : 'rgba(0,229,255,0.62)';
-        ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t * 14; ctx.stroke(); ctx.restore();
+      let fpPts = [];
+      for (const item of constellation) {
+        const sat = item.sat, sLk = item.link, isPrim = sat.id === cs6.id;
+        const fpc = (sLk.locked && isPrim) ? slerpLatLon(sat, sleigh, 0.65) : { lat: sat.lat, lon: sat.lon };
+        const fpr = isPrim ? (sLk.locked ? 13.5 : sat.swathRadiusDeg * 0.72) : sat.swathRadiusDeg * 0.58;
+        const pts = buildFootprint(fpc.lat, fpc.lon, fpr, 36)
+          .map((pt) => projPt(pt.lat, pt.lon, 1.003, c, globeR, cx, cy)).filter((p) => p.z > 0.02);
+        if (isPrim) fpPts = pts;
+        if (pts.length > 3) {
+          ctx.save(); ctx.beginPath();
+          pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.closePath();
+          if (isPrim) {
+            ctx.fillStyle = sLk.locked ? 'rgba(255,59,92,0.14)' : 'rgba(0,229,255,0.12)';
+            ctx.strokeStyle = sLk.locked ? 'rgba(255,59,92,0.75)' : 'rgba(0,229,255,0.62)';
+            ctx.lineWidth = 1.4;
+          } else {
+            ctx.fillStyle = sLk.locked ? 'rgba(255,209,102,0.08)' : 'rgba(0,229,255,0.05)';
+            ctx.strokeStyle = sLk.locked ? 'rgba(255,209,102,0.45)' : 'rgba(0,229,255,0.25)';
+            ctx.lineWidth = 0.9;
+          }
+          ctx.fill(); ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t * 14; ctx.stroke(); ctx.restore();
+        }
       }
 
       // Waypoint pins (Dublin highlighted)
@@ -1878,7 +3512,7 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
           ctx.beginPath(); ctx.arc(p.x, p.y, pr, 0, Math.PI * 2); ctx.stroke();
           ctx.font = '600 9.5px "JetBrains Mono", monospace'; ctx.fillStyle = '#00E5FF';
           ctx.fillText('DUBLIN (HQ)', p.x + 8, p.y + 3);
-        } else if (cam.zoom > 1.25 || ['tokyo','sydney','new-york','london','sao-paulo'].includes(wp.id)) {
+        } else if (['tokyo','sydney','new-york','london','sao-paulo','mumbai','cairo','los-angeles','buenos-aires'].includes(wp.id) || (cam.zoom > 1.7 && ['cork','galway','edinburgh','paris','rome','osaka','melbourne','perth','chicago','toronto','delhi','rio-de-janeiro'].includes(wp.id))) {
           ctx.font = '500 8.5px "JetBrains Mono", monospace'; ctx.fillStyle = 'rgba(226,232,240,0.55)';
           ctx.fillText(wp.shortName.toUpperCase(), p.x + 5, p.y + 3);
         }
@@ -1889,14 +3523,20 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
       ctx.strokeStyle = 'rgba(0,229,255,0.36)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.arc(cx, cy, globeR, 0, Math.PI * 2); ctx.stroke();
 
-      // Front-hemisphere CS6 orbit ring
-      ctx.save(); ctx.beginPath(); pen = false;
-      for (const pt of cs6.orbitRing) {
-        const p = projPt(pt.lat, pt.lon, 1.14, c, globeR, cx, cy);
-        if (p.z >= 0) { pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } else pen = false;
+      // Front-hemisphere CS6 constellation orbit rings
+      for (const item of constellation) {
+        const sat = item.sat, isPrim = sat.id === cs6.id;
+        ctx.save(); ctx.beginPath(); pen = false;
+        for (const pt of sat.orbitRing) {
+          const p = projPt(pt.lat, pt.lon, 1.14, c, globeR, cx, cy);
+          if (p.z >= 0) { pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } else pen = false;
+        }
+        ctx.strokeStyle = isPrim ? 'rgba(0,229,255,0.58)' : 'rgba(0,229,255,0.2)';
+        ctx.lineWidth = isPrim ? 1.4 : 0.85;
+        ctx.setLineDash([6, 5]); ctx.lineDashOffset = -t * (isPrim ? 16 : 10);
+        if (isPrim) { ctx.shadowColor = '#00E5FF'; ctx.shadowBlur = 6; }
+        ctx.stroke(); ctx.restore();
       }
-      ctx.strokeStyle = 'rgba(0,229,255,0.55)'; ctx.lineWidth = 1.35; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -t * 16;
-      ctx.shadowColor = '#00E5FF'; ctx.shadowBlur = 6; ctx.stroke(); ctx.restore();
 
       // NPWS-HQ beacon
       const npws = projPt(NPWS_HQ.lat, NPWS_HQ.lon, 1.005, c, globeR, cx, cy);
@@ -1991,22 +3631,36 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
         ctx.restore();
       }
 
-      // CS6 CubeSat marker
-      if (satPos.z > -0.18) {
-        ctx.save(); ctx.translate(satPos.x, satPos.y);
-        ctx.rotate(Math.atan2(slPos.y-satPos.y, slPos.x-satPos.x)*0.25 - 0.35);
-        const cg = ctx.createRadialGradient(0,0,0,0,0,16); cg.addColorStop(0,'rgba(0,229,255,0.65)'); cg.addColorStop(1,'rgba(0,229,255,0)');
+      // All 6 CS6 CubeSat markers in the constellation
+      for (const item of constellation) {
+        const sat = item.sat, sLk = item.link, isPrim = sat.id === cs6.id;
+        const sPos = projPt(sat.lat, sat.lon, 1.14, c, globeR, cx, cy);
+        if (!isPrim && sLk.locked && sPos.z > -0.1 && slPos.z > -0.1) {
+          ctx.save(); ctx.strokeStyle = 'rgba(255,209,102,0.42)'; ctx.lineWidth = 1.1;
+          ctx.setLineDash([4, 5]); ctx.lineDashOffset = -t * 24;
+          ctx.beginPath(); ctx.moveTo(sPos.x, sPos.y); ctx.lineTo(slPos.x, slPos.y); ctx.stroke(); ctx.restore();
+        }
+        if (sPos.z <= -0.18) continue;
+        ctx.save(); ctx.translate(sPos.x, sPos.y);
+        ctx.rotate(Math.atan2(slPos.y-sPos.y, slPos.x-sPos.x)*0.25 - 0.35);
+        if (!isPrim) ctx.scale(0.8, 0.8);
+        const cg = ctx.createRadialGradient(0,0,0,0,0,16);
+        cg.addColorStop(0, isPrim ? 'rgba(0,229,255,0.65)' : 'rgba(0,229,255,0.38)');
+        cg.addColorStop(1,'rgba(0,229,255,0)');
         ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0,0,16,0,Math.PI*2); ctx.fill();
-        ctx.fillStyle = '#0A3E63'; ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = 1;
+        ctx.fillStyle = '#0A3E63'; ctx.strokeStyle = isPrim ? '#00E5FF' : 'rgba(0,229,255,0.72)'; ctx.lineWidth = 1;
         ctx.fillRect(-15,-3.5,10,7); ctx.strokeRect(-15,-3.5,10,7); ctx.fillRect(5,-3.5,10,7); ctx.strokeRect(5,-3.5,10,7);
-        ctx.fillStyle = '#E2E8F0'; ctx.fillRect(-4.5,-5.5,9,11); ctx.strokeRect(-4.5,-5.5,9,11);
-        ctx.fillStyle = link.locked ? '#FF3B5C' : '#00E5FF'; ctx.beginPath(); ctx.arc(0,2,1.8,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = isPrim ? '#E2E8F0' : '#94A3B8'; ctx.fillRect(-4.5,-5.5,9,11); ctx.strokeRect(-4.5,-5.5,9,11);
+        ctx.fillStyle = sLk.locked ? '#FF3B5C' : '#00E5FF'; ctx.beginPath(); ctx.arc(0,2,1.8,0,Math.PI*2); ctx.fill();
         ctx.restore();
-        ctx.save(); ctx.font = '700 9.5px "JetBrains Mono", monospace';
-        const st = `CS6 // ${cs6.altitudeKm.toFixed(0)} km`, stw = ctx.measureText(st).width;
-        ctx.fillStyle = 'rgba(7,11,20,0.88)'; ctx.strokeStyle = 'rgba(0,229,255,0.55)';
-        ctx.fillRect(satPos.x-stw-22, satPos.y-23, stw+10, 14); ctx.strokeRect(satPos.x-stw-22, satPos.y-23, stw+10, 14);
-        ctx.fillStyle = '#00E5FF'; ctx.fillText(st, satPos.x-stw-17, satPos.y-13); ctx.restore();
+        ctx.save(); ctx.font = `${isPrim ? '700 9.5px' : '600 8.5px'} "JetBrains Mono", monospace`;
+        const st = isPrim ? `${sat.id} // ${sat.altitudeKm.toFixed(0)} km` : sat.id, stw = ctx.measureText(st).width;
+        const sx = sPos.x - stw - (isPrim ? 22 : 17), sy = sPos.y - (isPrim ? 23 : 20);
+        ctx.fillStyle = isPrim ? 'rgba(7,11,20,0.88)' : 'rgba(7,11,20,0.72)';
+        ctx.strokeStyle = isPrim ? 'rgba(0,229,255,0.6)' : (sLk.locked ? 'rgba(255,209,102,0.45)' : 'rgba(0,229,255,0.3)');
+        ctx.fillRect(sx, sy, stw+10, 14); ctx.strokeRect(sx, sy, stw+10, 14);
+        ctx.fillStyle = isPrim ? '#00E5FF' : (sLk.locked ? '#FFD166' : '#94A3B8');
+        ctx.fillText(st, sx+5, sy+10); ctx.restore();
       }
       ctx.restore();
     }
@@ -2125,9 +3779,250 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
       ctx.restore();
     }
 
+
+    // ===== 6b. Regional Country Trajectory Zoom Renderer =====
+    const countryCanvas = $('countryCanvas');
+    const cctx = countryCanvas.getContext('2d');
+    const czSelect = $('czSelect');
+    const czView = { lat: initSleigh.lat, lon: initSleigh.lon, spanDeg: initSleigh.activeWaypoint?.zoomSpanDeg || 28 };
+    let czZoomMul = 1.0;
+
+    // Populate grouped country tour dropdown
+    COUNTRY_STOPS.forEach((cs) => {
+      const opt = document.createElement('option');
+      opt.value = cs.firstWaypointId;
+      opt.textContent = `${cs.tzLabel} · ${cs.country} (${cs.count})`;
+      czSelect.appendChild(opt);
+    });
+    czSelect.value = COUNTRY_STOPS.find((c) => c.country === 'Ireland')?.firstWaypointId || 'dublin';
+    czSelect.addEventListener('change', (e) => jumpTo(e.target.value));
+    $('czZoomIn').addEventListener('click', () => { czZoomMul = Math.max(0.5, Number((czZoomMul * 0.78).toFixed(2))); });
+    $('czZoomOut').addEventListener('click', () => { czZoomMul = Math.min(2.6, Number((czZoomMul * 1.28).toFixed(2))); });
+    $('czReset').addEventListener('click', () => { czZoomMul = 1.0; });
+
+    // Dense curved route samples for crisp zoomed-in trajectory lines
+    const ROUTE_DENSE = [];
+    for (let i = 0; i < FLIGHT_ROUTE.length - 1; i++) {
+      for (let s = 0; s < 16; s++) {
+        ROUTE_DENSE.push({ ...slerpLatLon(FLIGHT_ROUTE[i], FLIGHT_ROUTE[i + 1], s / 16), legIndex: i });
+      }
+    }
+    ROUTE_DENSE.push({ ...FLIGHT_ROUTE[FLIGHT_ROUTE.length - 1], legIndex: FLIGHT_ROUTE.length - 2 });
+
+    function unwrapLon(lon, centerLon) {
+      let d = lon - centerLon;
+      while (d > 180) d -= 360;
+      while (d < -180) d += 360;
+      return d;
+    }
+    function pickGridStep(span) {
+      if (span <= 10) return 2;
+      if (span <= 22) return 5;
+      if (span <= 45) return 10;
+      return 20;
+    }
+    function pickScaleKm(pxPerKm) {
+      const raw = 68 / Math.max(1e-6, pxPerKm);
+      const nice = [50, 100, 200, 250, 500, 1000, 2000, 2500];
+      let best = nice[0];
+      for (const val of nice) { if (val <= raw * 1.35) best = val; }
+      return best;
+    }
+    function fmtTickLat(la) {
+      const c = Math.max(-90, Math.min(90, la));
+      return `${Math.abs(c).toFixed(c % 1 === 0 ? 0 : 1)}°${c >= 0 ? 'N' : 'S'}`;
+    }
+    function fmtTickLon(lo) {
+      const n = normalizeLon(lo);
+      return `${Math.abs(n).toFixed(n % 1 === 0 ? 0 : 1)}°${n >= 0 ? 'E' : 'W'}`;
+    }
+
+    function drawCountryZoom(t) {
+      const rect = countryCanvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width)), h = Math.max(100, Math.floor(rect.height));
+      if (countryCanvas.width !== Math.floor(w * dpr) || countryCanvas.height !== Math.floor(h * dpr)) {
+        countryCanvas.width = Math.floor(w * dpr); countryCanvas.height = Math.floor(h * dpr);
+      }
+
+      const { sleigh, link } = simState;
+      const active = sleigh.activeWaypoint;
+      const targetLat = Math.max(-72, Math.min(78, sleigh.lat * 0.72 + active.lat * 0.28));
+      const targetLon = normalizeLon(sleigh.lon + unwrapLon(active.lon, sleigh.lon) * 0.28);
+      const targetSpan = Math.max(5.5, Math.min(68, (active.zoomSpanDeg || 20) * czZoomMul));
+      czView.lat += (targetLat - czView.lat) * 0.08;
+      czView.lon = normalizeLon(czView.lon + unwrapLon(targetLon, czView.lon) * 0.08);
+      czView.spanDeg += (targetSpan - czView.spanDeg) * 0.08;
+
+      const latSpan = czView.spanDeg;
+      const cosLat = Math.max(0.28, Math.cos(Math.abs(czView.lat) * DEG_TO_RAD));
+      const pxPerLat = h / latSpan;
+      const pxPerLon = pxPerLat * cosLat;
+      const lonSpan = w / pxPerLon;
+      const proj = (la, lo) => ({
+        x: w * 0.5 + unwrapLon(lo, czView.lon) * pxPerLon,
+        y: h * 0.5 - (la - czView.lat) * pxPerLat,
+      });
+
+      const ctx = cctx;
+      ctx.save(); ctx.scale(dpr, dpr);
+
+      const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 10, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+      bg.addColorStop(0, '#0C1F38'); bg.addColorStop(1, '#040914');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+      // Degree grid
+      const step = pickGridStep(latSpan);
+      const startLat = Math.floor((czView.lat - latSpan * 0.6) / step) * step;
+      const maxLat = czView.lat + latSpan * 0.6;
+      const startLon = Math.floor((czView.lon - lonSpan * 0.6) / step) * step;
+      ctx.strokeStyle = 'rgba(0,229,255,0.09)'; ctx.lineWidth = 0.8;
+      ctx.font = '500 8.5px "JetBrains Mono", monospace'; ctx.fillStyle = 'rgba(148,163,184,0.58)';
+      for (let la = startLat; la <= maxLat; la += step) {
+        if (la < -85 || la > 85) continue;
+        const y = h * 0.5 - (la - czView.lat) * pxPerLat;
+        if (y < 4 || y > h - 4) continue;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        ctx.fillText(fmtTickLat(la), 5, y - 3);
+      }
+      for (let offset = startLon - czView.lon; offset <= lonSpan * 0.6; offset += step) {
+        const lo = startLon + Math.round((offset - (startLon - czView.lon)) / step) * step;
+        const p = proj(czView.lat, lo);
+        if (p.x < 12 || p.x > w - 18) continue;
+        ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(p.x, h); ctx.stroke();
+        ctx.fillText(fmtTickLon(lo), p.x + 3, h - 5);
+      }
+
+      // Land polygons
+      ctx.lineJoin = 'round';
+      for (const poly of CONTINENTS) {
+        let near = false, hasJump = false;
+        const pts = [];
+        for (let i = 0; i < poly.length; i++) {
+          const [lo, la] = poly[i];
+          const dx = unwrapLon(lo, czView.lon);
+          if (Math.abs(dx) <= lonSpan * 0.9 + 25 && Math.abs(la - czView.lat) <= latSpan * 0.9 + 25) near = true;
+          pts.push({ x: w * 0.5 + dx * pxPerLon, y: h * 0.5 - (la - czView.lat) * pxPerLat, dx });
+          if (i > 0 && Math.abs(dx - pts[i - 1].dx) > 160) hasJump = true;
+        }
+        if (!near || hasJump) continue;
+        ctx.beginPath();
+        pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(20,40,70,0.88)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(0,229,255,0.42)'; ctx.lineWidth = 1.25; ctx.stroke();
+      }
+
+      // Local city lights
+      for (const [lo, la, inten] of CITY_LIGHTS) {
+        const p = proj(la, lo);
+        if (p.x < -16 || p.x > w + 16 || p.y < -16 || p.y > h + 16) continue;
+        const r = 3 + inten * 5.5;
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.2);
+        g.addColorStop(0, `rgba(255,220,125,${0.8 * inten})`); g.addColorStop(0.45, `rgba(255,175,65,${0.32 * inten})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,245,200,0.9)'; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.3, inten * 2.1), 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Planned trajectory across country
+      ctx.save(); ctx.beginPath();
+      let pen = false, prevDx = 0;
+      for (const pt of ROUTE_DENSE) {
+        const dx = unwrapLon(pt.lon, czView.lon);
+        const x = w * 0.5 + dx * pxPerLon, y = h * 0.5 - (pt.lat - czView.lat) * pxPerLat;
+        const inside = x >= -60 && x <= w + 60 && y >= -60 && y <= h + 60;
+        const jump = pen && Math.abs(dx - prevDx) > 120;
+        if (inside && !jump) { pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; } else pen = false;
+        prevDx = dx;
+      }
+      ctx.strokeStyle = 'rgba(255,209,102,0.45)'; ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 5]); ctx.lineDashOffset = -t * 14; ctx.stroke(); ctx.restore();
+
+      // Recent glowing trail
+      const trail = sleigh.trail;
+      for (let i = 1; i < trail.length; i++) {
+        const dx0 = unwrapLon(trail[i - 1].lon, czView.lon), dx1 = unwrapLon(trail[i].lon, czView.lon);
+        if (Math.abs(dx1 - dx0) > 120) continue;
+        const x0 = w * 0.5 + dx0 * pxPerLon, y0 = h * 0.5 - (trail[i - 1].lat - czView.lat) * pxPerLat;
+        const x1 = w * 0.5 + dx1 * pxPerLon, y1 = h * 0.5 - (trail[i].lat - czView.lat) * pxPerLat;
+        if (Math.max(x0, x1) < -20 || Math.min(x0, x1) > w + 20 || Math.max(y0, y1) < -20 || Math.min(y0, y1) > h + 20) continue;
+        const a = 1 - trail[i].age;
+        ctx.save();
+        ctx.strokeStyle = a > 0.65 ? `rgba(255,59,92,${a})` : `rgba(255,209,102,${a * 0.85})`;
+        ctx.lineWidth = 1.8 + a * 2.4; ctx.shadowColor = a > 0.65 ? '#FF3B5C' : '#FFD166'; ctx.shadowBlur = 10 * a;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore();
+      }
+
+      // City waypoint pins (visited green, active/next gold, Dublin HQ cyan) + overlap-free labels
+      const curLegIdx = sleigh.legIndex;
+      const placedLabels = [];
+      const overlaps = (box) => placedLabels.some((r) => box.x < r.x + r.w + 4 && box.x + box.w + 4 > r.x && box.y < r.y + r.h + 2 && box.y + box.h + 2 > r.y);
+      const visCities = [];
+      for (let i = 0; i < FLIGHT_ROUTE.length; i++) {
+        const wp = FLIGHT_ROUTE[i];
+        if (wp.id === 'north-pole-return') continue;
+        const p = proj(wp.lat, wp.lon);
+        if (p.x < -12 || p.x > w + 12 || p.y < -12 || p.y > h + 12) continue;
+        const isAct = wp.id === active.id, isNext = i === curLegIdx + 1, isVisited = i <= curLegIdx, isDub = wp.id === 'dublin';
+        const prio = isDub ? 4 : isAct ? 3 : isNext ? 2 : isVisited ? 1 : 0;
+        visCities.push({ wp, p, isAct, isNext, isVisited, isDub, prio });
+      }
+      visCities.sort((a, b) => b.prio - a.prio);
+      for (const it of visCities) {
+        const { p, isAct, isNext, isVisited, isDub } = it;
+        if (isAct || isDub) {
+          const pr = 6 + ((t * 14) % 12);
+          ctx.strokeStyle = isDub ? `rgba(0,229,255,${Math.max(0, 0.85 - pr / 18)})` : `rgba(255,209,102,${Math.max(0, 0.75 - pr / 18)})`;
+          ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(p.x, p.y, pr, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = isDub ? '#00E5FF' : (isAct || isNext) ? '#FFD166' : isVisited ? '#00E676' : 'rgba(255,209,102,0.7)';
+        ctx.beginPath(); ctx.arc(p.x, p.y, isAct || isDub ? 3.8 : 2.8, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const it of visCities) {
+        const { wp, p, isAct, isNext, isVisited, isDub } = it;
+        const lbl = isDub ? 'DUBLIN (HQ)' : wp.shortName.toUpperCase();
+        ctx.font = `${isAct || isDub ? '700' : '600'} 9px "JetBrains Mono", monospace`;
+        const tw = ctx.measureText(lbl).width;
+        const lx = p.x + 7 + tw + 8 > w ? p.x - tw - 11 : p.x + 7;
+        const ly = p.y < 18 ? p.y + 14 : p.y - 5;
+        const box = { x: lx - 3, y: ly - 9, w: tw + 6, h: 12 };
+        if (overlaps(box) && !isDub && !isAct) continue;
+        placedLabels.push(box);
+        ctx.fillStyle = 'rgba(7,11,20,0.82)'; ctx.fillRect(box.x, box.y, box.w, box.h);
+        ctx.fillStyle = isDub ? '#00E5FF' : (isAct || isNext) ? '#FFD166' : isVisited ? '#6EE7B7' : '#CBD5E1';
+        ctx.fillText(lbl, lx, ly);
+      }
+
+      // Sleigh heading chevron + lock ring
+      const sp = proj(sleigh.lat, sleigh.lon);
+      ctx.save(); ctx.strokeStyle = link.locked ? 'rgba(255,59,92,0.35)' : 'rgba(255,209,102,0.3)';
+      ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(sp.x, sp.y, 26, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      const pulse = 8 + ((t * 20) % 18);
+      ctx.strokeStyle = link.locked ? `rgba(255,59,92,${Math.max(0, 0.85 - pulse / 26)})` : `rgba(255,209,102,${Math.max(0, 0.75 - pulse / 26)})`;
+      ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(sp.x, sp.y, pulse, 0, Math.PI * 2); ctx.stroke();
+      ctx.save(); ctx.translate(sp.x, sp.y); ctx.rotate((sleigh.headingDeg - 90) * DEG_TO_RAD);
+      ctx.fillStyle = '#FF3B5C'; ctx.strokeStyle = '#FFD166'; ctx.lineWidth = 1.4;
+      ctx.shadowColor = '#FF3B5C'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-7, -6.5); ctx.lineTo(-3.5, 0); ctx.lineTo(-7, 6.5); ctx.closePath();
+      ctx.fill(); ctx.stroke(); ctx.restore();
+
+      // Dynamic scale bar
+      const pxPerKm = pxPerLat / 111.32;
+      const barKm = pickScaleKm(pxPerKm);
+      const barPx = Math.max(24, Math.min(110, barKm * pxPerKm));
+      const bx = w - barPx - 12, by = h - 14;
+      ctx.strokeStyle = 'rgba(0,229,255,0.75)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(bx, by - 4); ctx.lineTo(bx, by); ctx.lineTo(bx + barPx, by); ctx.lineTo(bx + barPx, by - 4); ctx.stroke();
+      ctx.font = '600 8.5px "JetBrains Mono", monospace'; ctx.fillStyle = '#00E5FF';
+      ctx.textAlign = 'right'; ctx.fillText(`${barKm} km`, w - 12, by - 6); ctx.textAlign = 'left';
+
+      ctx.restore();
+    }
+
     // ===== 7. Telemetry DOM Updater & Main Loops =====
     function updateTelemetryUI() {
       const { sleigh, cs6, link } = simState;
+      $('cetClock').textContent = formatCetTime();
       $('utcClock').textContent = fmtUtc();
       $('metClock').textContent = fmtMet((Date.now() - wallStart) * 0.001);
       $('uplinkSub').textContent = `${link.npwsSignalDbm} dBm · ${link.signalBars}/5 SNR`;
@@ -2152,14 +4047,30 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
       $('kpiAltSub').textContent = `HDG ${String(Math.round(sleigh.headingDeg)).padStart(3,'0')}° · ${sleigh.tempC}°C`;
       $('kpiMach').textContent = `Mach ${sleigh.speedMach.toFixed(2)}`;
       $('kpiMph').textContent = `${Math.round(sleigh.speedMach * 767).toLocaleString()} mph est.`;
+      $('constellationHud').textContent = `6× CS6 (${link.lockedCount ?? 1}/${link.totalSats ?? 6} IN FOV)`;
+      $('activeSatHud').textContent = cs6.id || 'CS6-01';
+      $('kpiSatLabel').textContent = `${cs6.id || 'CS6-01'} Orbit Alt`;
+      $('coordSatLabel').textContent = `${cs6.id || 'CS6-01'} Lat / Lon`;
       $('kpiSatAlt').textContent = `${cs6.altitudeKm.toFixed(1)} km`;
-      $('kpiSatSub').textContent = `${cs6.velocityKms.toFixed(2)} km/s · #${cs6.orbitNumber}`;
+      $('kpiSatSub').textContent = `${cs6.velocityKms.toFixed(2)} km/s · ${link.lockedCount ?? 1}/${link.totalSats ?? 6} FOV`;
       $('kpiLat').textContent = `${link.edgeLatencyMs} ms`;
       $('coordCs6').textContent = `${formatLat(cs6.lat)} / ${formatLon(cs6.lon)}`;
       $('coordSleigh').textContent = `${formatLat(sleigh.lat)} / ${formatLon(sleigh.lon)}`;
-      $('coordRange').innerHTML = `${sleigh.distToNpwsKm.toLocaleString()} km · Next: <span class="c-gold">${esc(sleigh.to?.shortName || '')}</span>`;
+      $('coordLocal').innerHTML = `<b class="${sleigh.inDeliveryWindow ? 'c-green' : 'c-cyan'}">${sleigh.localTimeStr} (${sleigh.activeTzLabel})</b> <span style="color:#94A3B8;font-size:8.5px">${sleigh.inDeliveryWindow ? '00–05 OK' : 'POLAR OPS'}</span>`;
+      $('coordRange').innerHTML = `${sleigh.missionUtcStr} · Next: <span class="c-gold">${esc(sleigh.to?.shortName || '')}</span>`;
+      $('czLocal').className = sleigh.inDeliveryWindow ? 'cz-local' : 'cz-local polar';
+      $('czLocalTxt').textContent = `${sleigh.localTimeStr} LOCAL (${sleigh.activeTzLabel})`;
+      $('czWinTag').textContent = sleigh.inDeliveryWindow ? '· 00–05 OK' : '';
       $('bwPct').textContent = `${link.bandwidthSavingsPct.toFixed(3)}%`;
       $('bwKb').textContent = `${link.alertKb} KB JSON`;
+      const activeWp = sleigh.activeWaypoint;
+      $('czCountry').textContent = activeWp.country || activeWp.region;
+      const grp = COUNTRY_STOPS.find((c) => c.country === (activeWp.country || activeWp.region)); if (grp && czSelect.value !== grp.firstWaypointId) czSelect.value = grp.firstWaypointId;
+      $('czHdg').textContent = `HDG ${String(Math.round(sleigh.headingDeg)).padStart(3, '0')}°`;
+      $('czFrom').textContent = sleigh.from.shortName;
+      $('czTo').textContent = sleigh.to.shortName;
+      $('czBarFill').style.width = `${Math.max(4, Math.min(100, Math.round(sleigh.legT * 100)))}%`;
+      $('czDist').textContent = `${Math.round(greatCircleDistanceKm(sleigh, sleigh.to)).toLocaleString()} km`;
     }
 
     let lastFrame = performance.now();
@@ -2171,13 +4082,14 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
         const nt = simState.simTimeSec + sdt;
         const np = (simState.routeProgress + sdt / ROUTE_DURATION_SEC) % 1;
         const sl = computeSleighState(np);
-        const c6 = computeCS6State(nt, simState.orbitOffsets);
-        const lk = evaluateTrackingLink(c6, sl, nt);
-        simState = { ...simState, simTimeSec: nt, routeProgress: np, sleigh: sl, cs6: c6, link: lk };
+        const sats = computeConstellationState(nt, simState.orbitOffsets);
+        const ev = evaluateConstellationTracking(sats, sl, nt);
+        simState = { ...simState, simTimeSec: nt, routeProgress: np, sleigh: sl, cs6: ev.activeSat, link: ev.activeLink, constellation: ev.constellation };
       }
       const t = now * 0.001;
       drawGlobe(t);
       drawSensor(t);
+      drawCountryZoom(t);
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -2190,8 +4102,13 @@ function evaluateTrackingLink(cs6, sleigh, simTimeSec) {
       if (s.sleigh.legIndex !== lastLeg) {
         lastLeg = s.sleigh.legIndex;
         const wp = s.sleigh.from;
-        pushLog('CS6_EDGE_AI', `Sector transition: ${wp.name} (${wp.region}). ${wp.weatherNote}`, { waypoint: wp.id, alt_ft: s.sleigh.altitudeFt, mach: s.sleigh.speedMach });
+        pushLog('CS6_EDGE_AI', `Sector transition: ${wp.name} (${wp.localVisitTime || s.sleigh.localTimeStr} local, ${wp.tzLabel || s.sleigh.activeTzLabel}). ${wp.weatherNote}`, { waypoint: wp.id, local_time: wp.localVisitTime || s.sleigh.localTimeStr, tz: wp.tzLabel || s.sleigh.activeTzLabel, alt_ft: s.sleigh.altitudeFt, mach: s.sleigh.speedMach });
         pushLog('NPWS_HQ', wp.npwsAction, { ack: true, waypoint: wp.id, temp_c: wp.tempC });
+        lastLogMs = now;
+      } else if (s.cs6.id !== lastSatId) {
+        const prevSat = lastSatId;
+        lastSatId = s.cs6.id;
+        pushLog('CS6_EDGE_AI', `Constellation handoff: ${prevSat} → ${s.cs6.id} (${s.link.lockedCount}/${s.link.totalSats} in FOV). ${s.link.locked ? 'Target lock maintained.' : 'Scanning corridor.'}`, { handoff_from: prevSat, handoff_to: s.cs6.id, in_fov: s.link.lockedCount });
         lastLogMs = now;
       } else if (s.link.locked !== lastLock) {
         lastLock = s.link.locked;
